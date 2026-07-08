@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マルチゲーム・大会スコアカウンター PRO</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #121214; padding: 20px; color: #e3e3e3; }
+        .container { max-width: 1800px; background: #1a1a1e; margin: 0 auto; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        
+        .header-section { text-align: center; margin-bottom: 25px; }
+        h2 { margin: 0 0 10px 0; color: #4dadff; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; }
+        .tournament-name-input { font-size: 20px; padding: 8px 15px; width: 60%; max-width: 500px; background: #26262b; border: 1px solid #444; color: white; border-radius: 6px; text-align: center; }
+
+        .config-section { background: #26262b; padding: 20px; border-radius: 8px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; border-left: 5px solid #4dadff; }
+        .config-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-weight: bold; font-size: 14px; color: #aaa; }
+        select, input[type="number"], input[type="text"], input[type="color"] { font-size: 16px; padding: 8px 12px; border-radius: 6px; border: 1px solid #444; background: #1a1a1e; color: white; }
+        input[type="color"] { width: 40px; height: 40px; padding: 2px; cursor: pointer; }
+
+        .mode-toggle-container { display: flex; background: #1a1a1e; border: 1px solid #444; border-radius: 6px; padding: 3px; }
+        .toggle-btn { background: transparent; color: #888; border: none; padding: 8px 16px; font-weight: bold; font-size: 14px; border-radius: 4px; cursor: pointer; }
+        .toggle-btn.active { background: #4dadff; color: #121214; }
+
+        .checkbox-label { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .start-btn-container { width: 100%; display: flex; justify-content: center; margin: 10px 0; }
+        .btn-start-game { background: #ff9800; color: #121214; font-size: 18px; padding: 12px 40px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none;}
+
+        .custom-point-panel { background: #1a1a1e; padding: 15px; border-radius: 6px; border: 1px solid #444; width: 100%; margin-top: 5px; }
+        .point-inputs-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; max-height: 250px; overflow-y: auto; padding: 5px; background: #121214; border-radius: 4px; }
+        .point-inputs-grid input { width: 45px; padding: 4px; text-align: center; background: #26262b; border: 1px solid #555; color: white; border-radius: 4px; }
+
+        .match-status-bar { background: #2a2a30; border: 1px solid #444; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+        .match-title { font-size: 20px; font-weight: bold; color: #ff9800; }
+        .btn-lock-match { background: #00e676; color: #121214; font-size: 16px; padding: 10px 25px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; }
+        .btn-result-now { background: #ff9800; color: #121214; font-size: 16px; padding: 10px 25px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; }
+
+        .main-layout { display: grid; grid-template-columns: 1fr 2fr; gap: 25px; align-items: start; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        
+        .team-card { background: #222227; border: 1px solid #333; padding: 18px; border-radius: 10px; position: relative; }
+        .team-card.banned-card { border-color: #ff4655 !important; background: #2a1416 !important; }
+        .ban-overlay-text { display: none; color: #ff4655; font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.8); border: 1px solid #ff4655; padding: 8px; text-align: center; border-radius: 6px; margin-bottom: 12px; }
+        .team-card.banned-card .ban-overlay-text { display: block; }
+        .placement-badge { background: #4dadff; color: #121214; font-weight: bold; font-size: 12px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+
+        .calc-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; background: #1a1a1e; padding: 8px 12px; border-radius: 6px; }
+        .calc-controls { display: flex; align-items: center; gap: 8px; }
+        .control-btn { background: #3a3a42; color: white; border: none; width: 32px; height: 32px; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .control-btn:hover { background: #4dadff; color: #121214; }
+        .count-display { min-width: 45px; text-align: center; font-size: 16px; font-weight: bold; color: #fff; }
+
+        .member-rank-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        .member-rank-row { display: flex; justify-content: space-between; align-items: center; background: #1a1a1e; padding: 6px 10px; border-radius: 4px; }
+
+        .penalty-panel-trigger { text-align: center; font-size: 11px; color: #ff4655; background: rgba(255, 70, 85, 0.1); border: 1px dashed #ff4655; padding: 6px; border-radius: 6px; cursor: pointer; margin-top: 15px; font-weight: bold; }
+        .penalty-box-content { display: none; flex-direction: column; gap: 8px; background: #1a1a1e; border: 1px solid #ff4655; border-radius: 6px; padding: 10px; margin-top: 10px; }
+        .penalty-history-log { background: rgba(255, 70, 85, 0.05); border: 1px solid #444; border-radius: 6px; padding: 8px; margin-top: 10px; font-size: 11px; color: #ff8888; }
+
+        .leaderboard-panel { background: #222227; border: 1px solid #444; border-radius: 10px; padding: 20px; position: sticky; top: 20px; }
+        .leaderboard-title { font-size: 18px; font-weight: bold; color: #ff9800; border-bottom: 2px solid #ff9800; padding-bottom: 8px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .btn-view-points { background: #3a3a42; color: #4dadff; border: 1px solid #4dadff; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .leaderboard-points-view-area { display: none; background: #121214; border: 1px solid #444; padding: 10px; border-radius: 6px; margin-bottom: 15px; max-height: 180px; overflow-y: auto; font-size: 12px; }
+        .leaderboard-points-view-area.open { display: block; }
+        .pts-view-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; color: #ccc; }
+
+        .leaderboard-list { display: flex; flex-direction: column; gap: 8px; }
+        .leaderboard-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #1a1a1e; border-radius: 6px; border-left: 4px solid #888; font-size: 14px;}
+        .leaderboard-item.rank-1 { border-left-color: #ffd700; background: #2a2515; }
+        .leaderboard-item.rank-2 { border-left-color: #c0c0c0; background: #222528; }
+        .leaderboard-item.rank-3 { border-left-color: #cd7f32; background: #25201b; }
+        .leaderboard-item.leaderboard-banned { border-left-color: #ff4655; background: #241416; opacity: 0.5; }
+        .leaderboard-rank { font-weight: bold; width: 35px; color: #aaa; }
+        .leaderboard-name { flex-grow: 1; font-weight: bold; }
+        .leaderboard-pts { font-weight: bold; color: #ff9800; font-size: 16px; }
+
+        .abort-section { width: 100%; display: flex; justify-content: center; margin-top: 40px; padding-top: 20px; border-top: 1px dashed #444; }
+        .btn-abort-game { background: #e53935; color: white; font-size: 16px; padding: 12px 35px; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; }
+
+        /* VALORANT UI */
+        .tournament-wrapper { display: flex; flex-direction: column; gap: 40px; margin-top: 10px; }
+        .tournament-bracket-title { font-size: 18px; font-weight: bold; color: #ff4655; border-bottom: 2px solid #ff4655; padding-bottom: 5px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px;}
+        .tournament-container { display: flex; justify-content: flex-start; align-items: flex-start; background: #222227; padding: 25px; border-radius: 10px; overflow-x: auto; gap: 40px; }
+        .tournament-round { display: flex; flex-direction: column; justify-content: space-around; min-height: 500px; min-width: 280px; gap: 15px; }
+        .round-title-banner { text-align: center; font-size: 12px; color: #aaa; background: #121214; padding: 6px; border-radius: 4px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #ff4655; }
+        
+        .matchup { background: #1a1a1e; border: 1px solid #444; padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        .matchup-title { font-size: 11px; color: #aaa; border-bottom: 1px solid #333; padding-bottom: 4px; font-weight: bold; }
+        .val-match-memo-area { width: 100%; box-sizing: border-box; background: #121214; border: 1px solid #333; border-radius: 4px; padding: 5px; color: #fff; font-size: 11px; resize: none; margin-top: 4px; }
+        
+        .tournament-team { display: flex; flex-direction: column; border-radius: 6px; background: #222227; border: 1px solid #333; overflow: hidden; position: relative; }
+        .tournament-team-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #26262b; gap: 8px; }
+        
+        .tournament-team-header input[type="text"] { background: transparent; border: none; color: white; font-size: 13px; width: 140px; font-weight: bold; border-bottom: 1px dashed transparent; }
+        .tournament-team-header .toggle-indicator { font-size: 11px; color: #888; background: #121214; padding: 2px 4px; border-radius: 4px; cursor: pointer; }
+
+        .tournament-player-accordion { display: none; background: #16161a; padding: 10px; border-top: 1px solid #333; flex-direction: column; gap: 6px; }
+        .tournament-player-accordion.open { display: flex; }
+        .val-player-row { display: flex; align-items: center; gap: 6px; }
+        .val-player-row span { font-size: 11px; color: #888; width: 22px; text-align: center; }
+        .val-player-input { background: #222227; border: 1px solid #444; color: white; font-size: 12px; padding: 3px 6px; border-radius: 4px; flex-grow: 1; border: none; background: transparent; }
+
+        .btn-win-action { background: #3a3a42; color: white; font-size: 12px; padding: 4px 10px; border-radius: 4px; border:1px solid #555; cursor:pointer; font-weight:bold; }
+        
+        .team-winner-highlight { border-color: #00e676 !important; background: #142e1f !important; }
+        .team-winner-highlight .tournament-team-header { background: #1b442b !important; }
+        .team-winner-highlight .btn-win-action { background: #00e676 !important; color: #121214 !important; border-color: #00e676 !important; }
+
+        .team-loser-highlight { border-color: #ff4655 !important; background: #2d1618 !important; }
+        .team-loser-highlight .tournament-team-header { background: #42191c !important; }
+        .team-loser-highlight .btn-win-action { background: #ff4655 !important; color: white !important; border-color: #ff4655 !important; }
+
+        .btn-add-coach { background: #26262b; color: #ff9800; border: 1px dashed #ff9800; font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add-coach:hover { background: rgba(255, 152, 0, 0.1); }
+        .coach-input-container { display: flex; align-items: center; gap: 5px; grid-column: 1 / -1; margin-top: 2px; }
+        .btn-del-coach { background: #331416; color: #ff4655; border: 1px solid #ff4655; border-radius: 4px; padding: 2px 6px; font-size: 11px; cursor: pointer; }
+
+        .podium-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 10000; padding: 20px; box-sizing: border-box; }
+        .podium-stage-card { width: 100%; max-width: 550px; background: linear-gradient(135deg, #1f1f26 0%, #111115 100%); border: 3px solid #ff4655; border-radius: 16px; padding: 30px; text-align: center; box-shadow: 0 0 30px rgba(255, 70, 85, 0.4); position: relative; box-sizing: border-box; }
+        .podium-crown { font-size: 50px; margin-bottom: 5px; animation: crown-bounce 1.5s infinite ease-in-out; }
+        .podium-title { font-size: 14px; text-transform: uppercase; letter-spacing: 3px; color: #ff4655; font-weight: bold; margin-bottom: 5px; }
+        .podium-championship-text { font-size: 28px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); margin-bottom: 20px; }
+        
+        .podium-team-box { background: #ff4655; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 24px; font-weight: bold; display: inline-block; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(255, 70, 85, 0.4); min-width: 200px; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .podium-member-list { background: rgba(0,0,0,0.3); border: 1px solid #333; padding: 15px; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; text-align: left; margin-bottom: 25px; }
+        .podium-member-row { display: flex; align-items: center; gap: 10px; font-size: 14px; border-bottom: 1px solid #222; padding-bottom: 6px; }
+        .podium-member-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .podium-member-badge { background: #26262b; color: #ff4655; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 4px; border: 1px solid #ff4655; }
+        .podium-member-name { color: #eee; font-weight: bold; }
+        
+        .podium-btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
+        .btn-podium-action { font-size: 14px; padding: 10px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; }
+        .btn-podium-ss { background: #00e676; color: #121214; }
+        .btn-podium-result { background: #ff9800; color: #121214; }
+        .btn-podium-close { background: #444; color: #fff; }
+
+        .podium-extra-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .podium-extra-stat-box { background: rgba(0,0,0,0.3); border: 1px solid #333; border-radius: 8px; padding: 10px; }
+        .podium-extra-stat-box .label { font-size: 11px; color: #888; font-weight: bold; }
+        .podium-extra-stat-box .value { font-size: 16px; font-weight: bold; color: #fff; }
+
+        @keyframes crown-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* ========================================== */
+        /* リザルトカスタマイザー（完全版） */
+        /* ========================================== */
+        .result-customizer { background: #1a1a1e; border: 1px solid #444; border-radius: 8px; padding: 20px; margin-top: 15px; }
+        .result-customizer-title { color: #ff9800; font-weight: bold; font-size: 16px; margin-bottom: 15px; }
+        .result-customizer-preview { position: relative; border: 2px dashed #555; border-radius: 8px; overflow: hidden; background: #121214; min-height: 300px; width: 100%; aspect-ratio: 16/9; max-width: 800px; margin: 0 auto; }
+        .result-customizer-preview canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .result-customizer-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; align-items: center; }
+        .result-customizer-controls label { color: #aaa; font-size: 12px; }
+        .result-customizer-controls input[type="file"] { color: #aaa; font-size: 12px; }
+        .result-customizer-controls input[type="number"] { width: 55px; padding: 4px 6px; background: #26262b; border: 1px solid #444; color: white; border-radius: 4px; font-size: 12px; }
+        .btn-reset-positions { background: #e53935; color: white; border: none; padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-save-positions { background: #4dadff; color: #121214; border: none; padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-download-result { background: #ff9800; color: #121214; border: none; padding: 8px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .btn-download-result:hover { background: #ffb74d; }
+        .pos-input-group { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+        .pos-input-group span { color: #888; font-size: 11px; }
+        .pos-input-group .label { color: #aaa; font-size: 11px; min-width: 20px; }
+        
+        .team-display-select { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        .team-display-select button { background: #26262b; color: #aaa; border: 1px solid #444; padding: 4px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .team-display-select button.active { background: #4dadff; color: #121214; border-color: #4dadff; }
+        .team-display-select button:hover { background: #3a3a42; }
+        .team-display-select button.active:hover { background: #4dadff; }
+        
+        .column-select { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 5px 0; }
+        .column-select button { background: #26262b; color: #aaa; border: 1px solid #444; padding: 4px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .column-select button.active { background: #4dadff; color: #121214; border-color: #4dadff; }
+        .column-select button:hover { background: #3a3a42; }
+        .column-select button.active:hover { background: #4dadff; }
+
+        .style-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 5px 0; }
+        .style-controls .group { display: flex; align-items: center; gap: 3px; background: #121214; padding: 4px 8px; border-radius: 4px; border: 1px solid #333; }
+        .style-controls .group span { color: #888; font-size: 11px; }
+        .style-controls .group input { width: 45px; padding: 3px 4px; background: #26262b; border: 1px solid #444; color: white; border-radius: 3px; font-size: 11px; }
+        
+        .rank-toggle { display: flex; align-items: center; gap: 8px; margin: 5px 0; color: #aaa; font-size: 12px; }
+        .rank-toggle input { width: 18px; height: 18px; cursor: pointer; accent-color: #4dadff; }
+        
+        .col-pos-group { display: flex; flex-wrap: wrap; gap: 5px; background: #121214; padding: 8px; border-radius: 4px; border: 1px solid #333; margin: 3px 0; align-items: center; }
+        .col-pos-group .col-label { color: #4dadff; font-size: 12px; font-weight: bold; min-width: 30px; }
+        .col-pos-group .pos-input-group { display: flex; align-items: center; gap: 2px; }
+        .col-pos-group .pos-input-group span { color: #888; font-size: 10px; }
+        .col-pos-group .pos-input-group input { width: 40px; padding: 2px 4px; background: #26262b; border: 1px solid #444; color: white; border-radius: 3px; font-size: 11px; }
+        .col-pos-group .rank-inputs { display: flex; flex-wrap: wrap; gap: 3px; }
+        .col-pos-group .rank-inputs.hidden { display: none; }
+        .col-pos-group .color-input-group { display: flex; align-items: center; gap: 3px; }
+        .col-pos-group .color-input-group span { color: #888; font-size: 10px; }
+        .col-pos-group .color-input-group input[type="color"] { width: 28px; height: 28px; padding: 2px; border-radius: 4px; border: 1px solid #444; cursor: pointer; background: transparent; }
+        
+        .group-toggle { display: flex; align-items: center; gap: 8px; margin: 5px 0; color: #aaa; font-size: 12px; }
+        .group-toggle input { width: 18px; height: 18px; cursor: pointer; accent-color: #4dadff; }
+        
+        .text-result-panel { margin-top: 20px; background: #222227; border: 1px solid #444; border-radius: 8px; padding: 15px; }
+        .text-result-textarea { width: 100%; height: 150px; background: #121214; border: 1px solid #444; border-radius: 6px; color: #fff; font-family: monospace; font-size: 12px; padding: 10px; box-sizing: border-box; resize: vertical; }
+        .text-result-btn-group { display: flex; gap: 10px; margin-top: 10px; }
+
+        .podium-input-title,
+        .podium-subtitle-edit {
+            width: 100%;
+            background: transparent;
+            border: 1px dashed #444;
+            color: #fff;
+            text-align: center;
+            font-size: inherit;
+            padding: 4px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+        .podium-input-title:focus,
+        .podium-subtitle-edit:focus {
+            border-color: #ff4655;
+            outline: none;
+        }
+
+        .podium-rank-box {
+            padding: 8px 14px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .podium-rank-title {
+            font-size: 12px;
+            color: #888;
+            font-weight: bold;
+        }
+        .podium-rank-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .result-table th {
+            background: #1a1a1e;
+            padding: 6px 4px;
+            border-bottom: 2px solid #ff9800;
+        }
+        .result-table td {
+            padding: 4px 4px;
+            border-bottom: 1px solid #333;
+        }
+        .result-editable-th {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #ff9800;
+            font-weight: bold;
+            text-align: center;
+            font-size: 13px;
+            padding: 2px;
+        }
+        .result-editable-text {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #ddd;
+            text-align: center;
+            font-size: 13px;
+            padding: 2px;
+        }
+        .result-editable-text:focus {
+            border: 1px solid #4dadff;
+            outline: none;
+            background: rgba(77, 173, 255, 0.1);
+            border-radius: 3px;
+        }
+        .result-table tbody tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <h2>Tournament Manager Pro</h2>
+        <input type="text" class="tournament-name-input" id="main-tournament-title" placeholder="🏆 大会名を入力してください">
+    </div>
+    
+    <div class="config-section" id="master-config-area">
+        <div class="config-group">
+            <label for="game-select">ゲームタイトル</label>
+            <select id="game-select" onchange="onGameChange()">
+                <option value="fortnite" selected>フォートナイト</option>
+                <option value="apex">Apex Legends</option>
+                <option value="mariokart8dx">マリオカート8DX</option>
+                <option value="mariokartworld">マリオカート ワールド</option>
+                <option value="valorant">VALORANT (勝敗トーナメント)</option>
+            </select>
+        </div>
+
+        <div class="config-group" id="total-matches-group">
+            <label for="total-matches-select">総試合数</label>
+            <select id="total-matches-select" onchange="clearMainContentOnly()"></select>
+        </div>
+
+        <div class="config-group" id="fn-mode-group" style="display: none;">
+            <label for="fn-mode-select">ゲームモード</label>
+            <select id="fn-mode-select" onchange="onFnModeChange()">
+                <option value="normal" selected>ノーマル (最大100人)</option>
+                <option value="reload">リロード (最大60人)</option>
+            </select>
+        </div>
+
+        <div class="config-group" id="fn-size-group" style="display: none;">
+            <label for="fn-size-select">チームサイズ</label>
+            <select id="fn-size-select" onchange="onFnSizeChange()">
+                <option value="solo">ソロ (Solo)</option>
+                <option value="duo" selected>デュオ (Duo)</option>
+                <option value="trio">トリオ (Trio)</option>
+                <option value="squad">スクワッド (Squad)</option>
+            </select>
+        </div>
+
+        <div class="config-group" id="mk-toggle-group" style="display: none;">
+            <label>対戦モード</label>
+            <div class="mode-toggle-container">
+                <button type="button" id="toggle-solo" class="toggle-btn active" onclick="setMKMode('solo')">👤 ソロ (個人戦)</button>
+                <button type="button" id="toggle-team" class="toggle-btn" onclick="setMKMode('team')">👥 チーム戦</button>
+            </div>
+        </div>
+        
+        <div class="config-group" id="team-count-group">
+            <label for="team-count" id="team-count-label">参加チーム数</label>
+            <select id="team-count" onchange="clearMainContentOnly()"></select>
+        </div>
+
+        <div class="config-group" id="mk-team-count-group" style="display: none;">
+            <label for="mk-team-count">チーム戦形式</label>
+            <select id="mk-team-count" onchange="clearMainContentOnly()">
+                <option value="2">2チーム戦 (6v6)</option>
+            </select>
+        </div>
+
+        <div class="config-group" id="val-team-count-group" style="display: none;">
+            <label for="val-team-count">トーナメントサイズ</label>
+            <select id="val-team-count" onchange="clearMainContentOnly()">
+                <option value="4" selected>4 チーム</option>
+                <option value="8">8 チーム</option>
+                <option value="16">16 チーム</option>
+                <option value="32">32 チーム (フルスケール)</option>
+            </select>
+        </div>
+
+        <div class="config-group" id="val-toggles-group" style="display: none; flex-direction: column; gap: 2px;">
+            <label class="checkbox-label">
+                <input type="checkbox" id="use-lower" checked onchange="onLowerToggleChange()"> 敗者復活戦 (Lower) を追加する
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="use-gf" checked onchange="clearMainContentOnly()"> Grand Final (最終決戦) を追加する
+            </label>
+        </div>
+
+        <div class="config-group" id="kill-rate-group">
+            <label for="kill-point-rate">1キルポイント</label>
+            <input type="number" id="kill-point-rate" value="1" min="0" style="width: 80px;" onchange="recalculateAll()">
+        </div>
+
+        <div class="config-group" id="kill-limit-group" style="flex-direction: row; align-items: center; gap: 10px; margin-top: 15px;">
+            <label class="checkbox-label">
+                <input type="checkbox" id="use-kill-limit" onchange="onKillLimitToggleChange()"> キルポ制限を有効にする
+            </label>
+            <div id="kill-limit-input-wrap" style="display: none; align-items: center; gap: 5px;">
+                <label for="max-kill-limit" style="font-size:12px;">上限キル数:</label>
+                <input type="number" id="max-kill-limit" value="5" min="1" style="width: 60px;" onchange="recalculateAll()">
+            </div>
+        </div>
+
+        <div id="br-point-accordion-wrapper" style="width: 100%; display: none;">
+            <div id="br-point-panel" class="custom-point-panel">
+                <div style="font-weight: bold; font-size:14px; margin-bottom: 8px; color:#4dadff;" id="br-panel-title">⚙️ 順位ポイントの配点設定</div>
+                <div style="display: flex; gap: 20px; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px;">
+                    <select id="br-mode-select" onchange="toggleBRPointsMode()">
+                        <option value="default" selected>🎮 基本配点 (初期状態)</option>
+                        <option value="custom">✍️ 手動でカスタムする</option>
+                    </select>
+                </div>
+                <div class="point-inputs-grid" id="br-point-inputs"></div>
+            </div>
+        </div>
+
+        <div id="mk-point-accordion-wrapper" style="width: 100%; display: none;">
+            <div id="mk-custom-panel" class="custom-point-panel">
+                <div style="font-weight: bold; font-size:14px; margin-bottom: 8px; color:#4dadff;">⚙️ マリオカート配点設定</div>
+                <div style="display: flex; gap: 20px; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px;">
+                    <select id="mk-mode-select" onchange="toggleMKPointsMode()">
+                        <option value="game" selected>🎮 自動配点</option>
+                        <option value="custom">✍️ 手動カスタム</option>
+                    </select>
+                </div>
+                <div class="point-inputs-grid" id="mk-point-inputs"></div>
+            </div>
+        </div>
+
+        <div id="pre-entry-validation-panel" style="width: 100%; background: #1a1a1e; padding: 15px; border-radius: 6px; border: 1px solid #444; margin-top: 10px;">
+            <div style="color: #ff9800; font-weight: bold; font-size: 14px; margin-bottom: 8px;">📋 プレイヤー名・チーム名事前登録</div>
+            <div id="pre-entry-inputs-grid" style="display: flex; flex-direction: column; gap: 12px; max-height: 250px; overflow-y: auto; background: #121214; padding: 12px; border-radius: 4px;"></div>
+            <div id="pre-entry-error-msg" style="color: #ff4655; font-weight: bold; font-size: 13px; margin-top: 8px; display: none;">⚠️ エラー: 未入力の入力枠を記入してください。</div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- リザルトカスタマイザー（フォートナイト/Apexのみ表示） -->
+        <!-- ========================================== -->
+        <div class="result-customizer" id="result-customizer" style="display: none;">
+            <div class="result-customizer-title">🖼️ リザルトカスタマイザー（1920×1080推奨）</div>
+            
+            <div class="group-toggle">
+                <input type="checkbox" id="group-positions" checked onchange="toggleGroupMode()">
+                <label for="group-positions">列ごとにグループ化（チェック解除で各要素を独立移動）</label>
+            </div>
+            
+            <div class="team-display-select">
+                <span style="color:#aaa; font-size:12px; margin-right:5px;">表示チーム数:</span>
+                <button class="active" data-count="5" onclick="setDisplayTeamCount(5)">1~5</button>
+                <button data-count="10" onclick="setDisplayTeamCount(10)">1~10</button>
+                <button data-count="15" onclick="setDisplayTeamCount(15)">1~15</button>
+                <button data-count="20" onclick="setDisplayTeamCount(20)">1~20</button>
+            </div>
+            
+            <div class="column-select">
+                <span style="color:#aaa; font-size:12px; margin-right:5px;">列数:</span>
+                <button class="active" data-cols="1" onclick="setResultColumns(1)">1列</button>
+                <button data-cols="2" onclick="setResultColumns(2)">2列</button>
+                <button data-cols="3" onclick="setResultColumns(3)">3列</button>
+            </div>
+            
+            <div class="rank-toggle">
+                <input type="checkbox" id="show-rank" checked onchange="toggleRankVisibility()">
+                <label for="show-rank">順位を表示する</label>
+            </div>
+
+            <div id="col-positions-container">
+                <!-- 列ごとの位置設定と色設定 -->
+            </div>
+
+            <div class="style-controls">
+                <div class="group">
+                    <span>フォントサイズ</span>
+                    <input type="number" id="font-size" value="28" min="10" max="100" onchange="updatePreview()">
+                    <span>px</span>
+                </div>
+                <div class="group">
+                    <span>行間隔</span>
+                    <input type="number" id="row-gap" value="15" min="0" max="100" onchange="updatePreview()">
+                    <span>px</span>
+                </div>
+                <div class="group">
+                    <span>左移動</span>
+                    <input type="number" id="padding-left" value="0" min="-1000" max="1000" onchange="updatePreview()">
+                    <span>px</span>
+                </div>
+                <div class="group">
+                    <span>上移動</span>
+                    <input type="number" id="padding-top" value="0" min="-1000" max="1000" onchange="updatePreview()">
+                    <span>px</span>
+                </div>
+            </div>
+
+            <div class="result-customizer-controls">
+                <label>背景画像変更:</label>
+                <input type="file" id="result-bg-upload" accept="image/*" onchange="handleResultBgUpload(event)">
+                <button class="btn-reset-positions" onclick="resetPositionsToDefault()">🔄 位置を初期化</button>
+                <button class="btn-download-result" onclick="downloadResultImage()">💾 画像をダウンロード</button>
+            </div>
+            
+            <div style="margin-top:15px; text-align:center;">
+                <label style="font-weight:bold; color:#4dadff;">【リアルタイムリザルトプレビュー】</label>
+            </div>
+            <div class="result-customizer-preview" id="result-customizer-preview-container">
+                <canvas id="result-preview-canvas" style="width:100%; height:100%; object-fit:contain;"></canvas>
+            </div>
+
+            <div class="text-result-panel" id="text-result-backup-panel" style="display: none;">
+                <div style="color: #ff9800; font-weight: bold; font-size: 14px; margin-bottom: 8px;">📋 テキスト版総合リザルト（画像保存できない場合の予備）</div>
+                <textarea class="text-result-textarea" id="text-result-output-box" readonly placeholder="大会終了後にここにテキストリザルトが自動生成されます"></textarea>
+                <div class="text-result-btn-group">
+                    <button class="btn-save-positions" style="background:#00e676;" onclick="copyTextResultToClipboard()">📋 クリップボードにコピー</button>
+                    <button class="btn-save-positions" style="background:#ff9800;" onclick="downloadTextResultFile()">💾 テキストファイル(.txt)で保存</button>
+                </div>
+            </div>
+        </div>
+        <!-- ========================================== -->
+
+        <div class="start-btn-container" id="start-btn-wrap">
+            <button class="btn-start-game" id="btn-start-master" onclick="initTeams()">🚀 大会集計を開始する</button>
+        </div>
+    </div>
+
+    <div id="main-content"></div>
+</div>
+
+<!-- 表彰台モーダル（全ゲーム共通） -->
+<div class="podium-modal" id="master-podium-modal">
+    <div class="podium-stage-card" id="podium-capture-area">
+        <div class="podium-crown">👑</div>
+        <div class="podium-title" id="podium-header-event">TOURNAMENT</div>
+        <div class="podium-championship-text">VICTORY & CHAMPION</div>
+        
+        <div class="podium-team-box" id="podium-winner-team-name">TEAM NAME</div>
+        
+        <div class="podium-member-list" id="podium-winner-members"></div>
+        
+        <!-- 追加統計情報（フォートナイト/Apex用） -->
+        <div class="podium-extra-stats" id="podium-extra-stats" style="display: none;">
+            <div class="podium-extra-stat-box">
+                <div class="label">💀 最多キル賞 (キルリーダー)</div>
+                <div class="value" id="podium-most-kills">-</div>
+            </div>
+            <div class="podium-extra-stat-box">
+                <div class="label">📈 ベストスタビリティ賞 (安定感抜群)</div>
+                <div class="value" id="podium-best-stability">-</div>
+            </div>
+        </div>
+        
+        <div class="podium-btn-group">
+            <button class="btn-podium-action btn-podium-ss" onclick="capturePodiumCanvas()">📸 画像として保存</button>
+            <button class="btn-podium-action btn-podium-result" id="btn-podium-result-download" onclick="downloadResultImage()">📊 リザルト画像をダウンロード</button>
+            <button class="btn-podium-close" onclick="closeMasterPodium()">閉じる</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let teamsData = [];
+    let currentMKMode = 'solo';
+    let currentMatch = 1;
+    let totalMatches = 5;
+    let valorantTeamsStorage = {};
+    let activeCoaches = {}; 
+
+    let customBRPoints = [];
+    const defaultWorldPoints = Array.from({length: 24}, (_, i) => Math.max(1, 30 - i * 1.25).toFixed(0) * 1);
+    let customWorldPoints = [...defaultWorldPoints];
+
+    // ===== リザルトカスタマイザー変数 =====
+    let displayTeamCount = 5;
+    let resultColumns = 1;
+    let resultBgImage = null;
+    let isGroupMode = true;
+
+    // 色設定のデフォルト値
+    let colorSettings = {
+        rank: '#ff6b6b',
+        team: '#ffd700',
+        points: '#00e676',
+        wins: '#4dadff'
+    };
+
+    window.onload = function() {
+        buildMatchOptions(12);
+        onGameChange();
+        updatePreview();
+        buildPositionControls();
+    };
+
+    function toggleLeaderboardPointsView() {
+        const area = document.getElementById('lb-points-view-area');
+        if (area) area.classList.toggle('open');
+    }
+
+    function generatePointsViewList() {
+        const game = document.getElementById('game-select').value;
+        const grid = document.getElementById('lb-pts-view-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        let maxRank = customBRPoints.length;
+        if(game === 'mariokartworld') maxRank = 24;
+        if(game === 'mariokart8dx') maxRank = 12;
+
+        for (let i = 1; i <= maxRank; i++) {
+            let pts = getPlacementPoint(game, i);
+            if (pts > 0 || isMarioKart(game)) {
+                grid.insertAdjacentHTML('beforeend', `<div>${i}位: <span style="color:#4dadff; font-weight:bold;">${pts}pt</span></div>`);
+            }
+        }
+    }
+
+    function buildMatchOptions(maxMatches) {
+        const mSelect = document.getElementById('total-matches-select');
+        mSelect.innerHTML = '';
+        for(let i = 1; i <= maxMatches; i++) {
+            let opt = document.createElement('option'); opt.value = i; opt.innerHTML = `${i} 試合`;
+            if(i === Math.min(5, maxMatches)) opt.selected = true;
+            mSelect.appendChild(opt);
+        }
+    }
+
+    function buildTeamSelectOptions(maxTeams) {
+        const countSelect = document.getElementById('team-count');
+        if(!countSelect) return;
+        countSelect.innerHTML = '';
+        
+        let defaultValue = Math.min(20, maxTeams);
+        if(maxTeams <= 12) defaultValue = maxTeams;
+
+        for (let i = 2; i <= maxTeams; i++) {
+            let opt = document.createElement('option'); 
+            opt.value = i; 
+            const isMk = isMarioKart(document.getElementById('game-select').value);
+            opt.innerHTML = `${i}${isMk?'名':'チーム'}`;
+            if(i === defaultValue) opt.selected = true;
+            countSelect.appendChild(opt);
+        }
+    }
+
+    function clearMainContentOnly() { 
+        document.getElementById('main-content').innerHTML = ''; 
+        updatePreEntryForm(); 
+    }
+    
+    function onKillLimitToggleChange() { 
+        const isChecked = document.getElementById('use-kill-limit').checked; 
+        document.getElementById('kill-limit-input-wrap').style.display = isChecked ? 'flex' : 'none'; 
+        recalculateAll(); 
+    }
+
+    function onLowerToggleChange() {
+        const useLower = document.getElementById('use-lower').checked;
+        const gfCheckbox = document.getElementById('use-gf');
+        if (!useLower) { gfCheckbox.checked = false; gfCheckbox.disabled = true; } else { gfCheckbox.disabled = false; }
+        clearMainContentOnly();
+    }
+
+    function isMarioKart(game) { return game === 'mariokart8dx' || game === 'mariokartworld'; }
+
+    // ===== 配点設定を初期化する関数 =====
+    function initPointInputsGrid() {
+        const brWrapper = document.getElementById('br-point-accordion-wrapper');
+        const mkWrapper = document.getElementById('mk-point-accordion-wrapper');
+        const game = document.getElementById('game-select').value;
+        
+        brWrapper.style.display = 'none';
+        mkWrapper.style.display = 'none';
+
+        if (game === 'fortnite' || game === 'apex') {
+            brWrapper.style.display = 'block';
+            const brInputs = document.getElementById('br-point-inputs');
+            brInputs.innerHTML = '';
+            let count = parseInt(document.getElementById('team-count').value) || 10;
+            let defPoints = game === 'fortnite' ? [10,7,5,4,3,2,2,2,2,2] : [12,9,7,5,4,3,3,2,2,1];
+            customBRPoints = new Array(count).fill(0);
+            for (let i = 1; i <= count; i++) {
+                let val = defPoints[i-1] !== undefined ? defPoints[i-1] : 0;
+                customBRPoints[i-1] = val;
+                brInputs.insertAdjacentHTML('beforeend', 
+                    `<div>${i}位:<input type="number" id="br-pt-${i}" value="${val}" onchange="updateCustomBRPoints()" style="width:45px;padding:4px;text-align:center;background:#26262b;border:1px solid #555;color:white;border-radius:4px;">pt</div>`
+                );
+            }
+            toggleBRPointsMode();
+        }
+        else if (game === 'mariokart8dx' || game === 'mariokartworld') {
+            mkWrapper.style.display = 'block';
+            const mkInputs = document.getElementById('mk-point-inputs');
+            mkInputs.innerHTML = '';
+            let maxRank = game === 'mariokartworld' ? 24 : 12;
+            let defPoints = game === 'mariokartworld' ? defaultWorldPoints : [15,12,10,9,8,7,6,5,4,3,2,1];
+            for (let i = 1; i <= maxRank; i++) {
+                let val = defPoints[i-1] !== undefined ? defPoints[i-1] : 0;
+                mkInputs.insertAdjacentHTML('beforeend',
+                    `<div>${i}位:<input type="number" id="mk-pt-${i}" value="${val}" onchange="updateCustomWorldPoints()" style="width:45px;padding:4px;text-align:center;background:#26262b;border:1px solid #555;color:white;border-radius:4px;">pt</div>`
+                );
+            }
+            toggleMKPointsMode();
+        }
+    }
+
+    function onGameChange() {
+        const game = document.getElementById('game-select').value;
+        document.getElementById('main-content').innerHTML = ''; 
+
+        const killGroup = document.getElementById('kill-rate-group');
+        const killLimitGroup = document.getElementById('kill-limit-group');
+        const countGroup = document.getElementById('team-count-group');
+        const mkToggleGroup = document.getElementById('mk-toggle-group');
+        const mkCountGroup = document.getElementById('mk-team-count-group');
+        const valCountGroup = document.getElementById('val-team-count-group');
+        const valTogglesGroup = document.getElementById('val-toggles-group');
+        const fnModeGroup = document.getElementById('fn-mode-group');
+        const fnSizeGroup = document.getElementById('fn-size-group');
+        const mkAccordionWrap = document.getElementById('mk-point-accordion-wrapper');
+        const brAccordionWrap = document.getElementById('br-point-accordion-wrapper');
+        const countLabel = document.getElementById('team-count-label');
+        const matchGroup = document.getElementById('total-matches-group');
+        const resultCustomizer = document.getElementById('result-customizer');
+
+        currentMatch = 1;
+        activeCoaches = {};
+
+        // リザルトカスタマイザーはフォートナイトとApexのみ表示
+        if (game === 'fortnite' || game === 'apex') {
+            resultCustomizer.style.display = 'block';
+        } else {
+            resultCustomizer.style.display = 'none';
+        }
+
+        if (isMarioKart(game)) {
+            killGroup.style.display = 'none'; killLimitGroup.style.display = 'none'; valTogglesGroup.style.display = 'none'; valCountGroup.style.display = 'none'; fnModeGroup.style.display = 'none'; fnSizeGroup.style.display = 'none'; brAccordionWrap.style.display = 'none';
+            mkToggleGroup.style.display = 'flex'; countGroup.style.display = 'flex'; countLabel.innerText = "参加プレイヤー数"; matchGroup.style.display = 'flex';
+            buildMatchOptions(game === 'mariokart8dx' ? 48 : 30);
+            mkAccordionWrap.style.display = 'block';
+            buildTeamSelectOptions(24);
+            setMKMode(currentMKMode); 
+        } 
+        else if (game === 'apex' || game === 'fortnite') {
+            killGroup.style.display = 'flex'; killLimitGroup.style.display = 'flex'; countGroup.style.display = 'flex'; mkToggleGroup.style.display = 'none'; mkCountGroup.style.display = 'none'; valCountGroup.style.display = 'none'; valTogglesGroup.style.display = 'none'; mkAccordionWrap.style.display = 'none';
+            brAccordionWrap.style.display = 'block'; matchGroup.style.display = 'flex';
+            buildMatchOptions(12);
+            countLabel.innerText = "参加チーム数";
+            
+            if (game === 'apex') {
+                fnModeGroup.style.display = 'none'; fnSizeGroup.style.display = 'none';
+                buildTeamSelectOptions(20);
+                document.getElementById('br-panel-title').innerText = `⚙️ Apex Legends：順位ポイント配点設定`;
+            } else {
+                fnModeGroup.style.display = 'flex'; fnSizeGroup.style.display = 'flex';
+                onFnModeChange();
+            }
+        }
+        else if (game === 'valorant') {
+            killGroup.style.display = 'none'; killLimitGroup.style.display = 'none'; countGroup.style.display = 'none'; mkToggleGroup.style.display = 'none'; mkCountGroup.style.display = 'none'; fnModeGroup.style.display = 'none'; fnSizeGroup.style.display = 'none'; mkAccordionWrap.style.display = 'none'; brAccordionWrap.style.display = 'none'; matchGroup.style.display = 'none';
+            valCountGroup.style.display = 'flex'; valTogglesGroup.style.display = 'flex';
+            valorantTeamsStorage = {};
+        }
+        updatePreEntryForm();
+        // 配点設定を初期化
+        initPointInputsGrid();
+        // リザルトカスタマイザーのプレビュー更新
+        updatePreview();
+        buildPositionControls();
+    }
+
+    function onFnModeChange() {
+        const fnMode = document.getElementById('fn-mode-select').value;
+        const sizeSelect = document.getElementById('fn-size-select');
+        sizeSelect.innerHTML = '';
+        if (fnMode === 'reload') {
+            sizeSelect.insertAdjacentHTML('beforeend', `<option value="solo">ソロ</option><option value="duo">デュオ</option><option value="squad" selected>スクワッド</option>`);
+        } else {
+            sizeSelect.insertAdjacentHTML('beforeend', `<option value="solo">ソロ</option><option value="duo" selected>デュオ</option><option value="trio">トリオ</option><option value="squad">スクワッド</option>`);
+        }
+        updateFnUIAndPoints();
+    }
+    
+    function onFnSizeChange() { updateFnUIAndPoints(); }
+
+    function updateFnUIAndPoints() {
+        const fnMode = document.getElementById('fn-mode-select').value;
+        const fnSize = document.getElementById('fn-size-select').value;
+        
+        let totalPlayers = (fnMode === 'reload') ? 60 : 100;
+        let divisor = fnSize === 'solo' ? 1 : (fnSize === 'duo' ? 2 : (fnSize === 'trio' ? 3 : 4));
+        let maxTeams = Math.floor(totalPlayers / divisor);
+        
+        buildTeamSelectOptions(maxTeams);
+        
+        document.getElementById('br-panel-title').innerText = `⚙️ フォートナイト [${fnMode==='normal'?'ノーマル':'リロード'}-${fnSize.toUpperCase()}]：配点設定`;
+        initPointInputsGrid();
+        clearMainContentOnly();
+    }
+
+    function setMKMode(mode) {
+        currentMKMode = mode;
+        document.getElementById('toggle-solo').classList.toggle('active', mode === 'solo');
+        document.getElementById('toggle-team').classList.toggle('active', mode === 'team');
+        const game = document.getElementById('game-select').value;
+        if (mode === 'team') {
+            document.getElementById('team-count-group').style.display = 'none';
+            document.getElementById('mk-team-count-group').style.display = 'flex';
+            if (game === 'mariokart8dx') {
+                // 8DXのチーム戦は6v6のみ
+                document.getElementById('mk-team-count').innerHTML = `
+                    <option value="2">2チーム戦 (6v6)</option>
+                `;
+            } else {
+                // ワールドは24人対戦なので 2チーム=12v12 / 3チーム=8v8v8 / 4チーム=6v6v6v6
+                document.getElementById('mk-team-count').innerHTML = `
+                    <option value="2">2チーム戦 (12v12)</option>
+                    <option value="3">3チーム戦 (8v8v8)</option>
+                    <option value="4">4チーム戦 (6v6v6v6)</option>
+                `;
+            }
+        } else {
+            document.getElementById('team-count-group').style.display = 'flex';
+            document.getElementById('mk-team-count-group').style.display = 'none';
+            document.getElementById('team-count').value = "12";
+        }
+        clearMainContentOnly();
+        initPointInputsGrid();
+    }
+
+    function buildBRPointsUI(game) {
+        // この関数は initPointInputsGrid に統合されました
+        initPointInputsGrid();
+    }
+
+    function toggleBRPointsMode() {
+        const mode = document.getElementById('br-mode-select').value;
+        const inputs = document.querySelectorAll('#br-point-inputs input');
+        inputs.forEach((input, idx) => {
+            if (mode === 'default') {
+                input.disabled = true;
+                input.style.opacity = '0.5';
+            } else {
+                input.disabled = false;
+                input.style.opacity = '1';
+            }
+        });
+        recalculateAll();
+    }
+
+    function updateCustomBRPoints() {
+        const inputs = document.querySelectorAll('#br-point-inputs input');
+        inputs.forEach((input, idx) => {
+            customBRPoints[idx] = parseInt(input.value) || 0;
+        });
+        recalculateAll();
+    }
+
+    function toggleMKPointsMode() {
+        const mode = document.getElementById('mk-mode-select').value;
+        const inputs = document.querySelectorAll('#mk-point-inputs input');
+        inputs.forEach((input, idx) => {
+            if (mode === 'game') {
+                input.disabled = true;
+                input.style.opacity = '0.5';
+            } else {
+                input.disabled = false;
+                input.style.opacity = '1';
+            }
+        });
+        updateCustomWorldPoints();
+    }
+
+    function updateCustomWorldPoints() {
+        const inputs = document.querySelectorAll('#mk-point-inputs input');
+        inputs.forEach((input, idx) => {
+            customWorldPoints[idx] = parseInt(input.value) || 0;
+        });
+        recalculateAll();
+    }
+
+    function updatePreEntryForm() {
+        const game = document.getElementById('game-select')?.value;
+        const container = document.getElementById('pre-entry-inputs-grid');
+        if(!container || !game) return;
+        container.innerHTML = '';
+
+        let count = 0, playersPerTeam = 1;
+        if (game === 'valorant') {
+            count = parseInt(document.getElementById('val-team-count')?.value) || 4;
+            playersPerTeam = 5;
+        } else {
+            count = parseInt(document.getElementById('team-count')?.value) || 0;
+            if (game === 'apex') playersPerTeam = 3;
+            else if (game === 'fortnite') {
+                const s = document.getElementById('fn-size-select')?.value || 'solo';
+                playersPerTeam = s === 'solo' ? 1 : (s === 'duo' ? 2 : (s === 'trio' ? 3 : 4));
+            }
+            if ((game === 'mariokart8dx' || game === 'mariokartworld') && currentMKMode === 'team') {
+                if (game === 'mariokart8dx') count = 2; else count = parseInt(document.getElementById('mk-team-count')?.value) || 2;
+                // 8DXは6v6のみ、ワールドは12v12/8v8v8/6v6v6v6
+                if (game === 'mariokart8dx') {
+                    playersPerTeam = 6;
+                } else {
+                    playersPerTeam = count === 2 ? 12 : (count === 3 ? 8 : 6);
+                }
+            }
+        }
+
+        for(let i = 1; i <= count; i++) {
+            let label = (isMarioKart(game) && currentMKMode === 'team') ? `チーム ${String.fromCharCode(64 + i)}` : `チーム ${i}`;
+            let html = `
+                <div style="background: #1c1c22; padding: 10px; border-radius: 4px; border: 1px solid #333; display: flex; flex-direction: column; gap: 8px;" id="pre-entry-box-${i}">
+                    <div style="display: flex; gap: 15px; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; gap: 15px; align-items: center;">
+                            <strong style="color: #4dadff;">${label}</strong>
+                            <input type="text" class="pre-entry-team-name-input" id="val-tname-input-${i}" data-team="${i}" value="${label}" style="background:#26262b; border:1px solid #555; color:white; padding:4px; border-radius:4px; font-size:12px; width:150px;">
+                        </div>
+                        <button type="button" class="btn-add-coach" id="btn-add-coach-${i}" onclick="addCoachInputField(${i})">＋ コーチ枠を追加</button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px;" id="player-inputs-grid-${i}">
+            `;
+            for(let p = 1; p <= playersPerTeam; p++) {
+                html += `<input type="text" class="pre-entry-player-input" data-team="${i}" data-player="${p}" value="選手 ${i}-${p}" style="background:#2d2d35; border:1px solid #444; color:white; padding:4px; border-radius:4px; font-size:11px;">`;
+            }
+
+            html += `</div></div>`;
+            container.insertAdjacentHTML('beforeend', html);
+            
+            if (activeCoaches[i]) {
+                addCoachInputField(i);
+                const input = document.getElementById(`coach-input-${i}`);
+                if (input && activeCoaches[i].name) input.value = activeCoaches[i].name;
+            }
+        }
+    }
+
+    function addCoachInputField(teamId) {
+        const grid = document.getElementById(`player-inputs-grid-${teamId}`);
+        const btn = document.getElementById(`btn-add-coach-${teamId}`);
+        if (!grid || document.getElementById(`coach-container-${teamId}`)) return;
+
+        let coachHtml = `
+            <div class="coach-input-container" id="coach-container-${teamId}">
+                <input type="text" class="pre-entry-coach-input" id="coach-input-${teamId}" data-team="${teamId}" value="コーチ ${teamId}" style="background:#2d2d35; border:1px dashed #ff9800; color:white; padding:4px; border-radius:4px; font-size:11px; flex-grow: 1;" placeholder="コーチ名を入力">
+                <button type="button" class="btn-del-coach" onclick="removeCoachInputField(${teamId})">削除</button>
+            </div>
+        `;
+        grid.insertAdjacentHTML('beforeend', coachHtml);
+        if (btn) btn.style.display = 'none'; 
+        activeCoaches[teamId] = { active: true, name: `コーチ ${teamId}` };
+    }
+
+    function removeCoachInputField(teamId) {
+        const container = document.getElementById(`coach-container-${teamId}`);
+        const btn = document.getElementById(`btn-add-coach-${teamId}`);
+        if (container) container.remove();
+        if (btn) btn.style.display = 'block'; 
+        delete activeCoaches[teamId];
+    }
+
+    function initTeams() {
+        const teamInputs = document.querySelectorAll(".pre-entry-team-name-input");
+        const playerInputs = document.querySelectorAll(".pre-entry-player-input");
+        let error = false;
+        teamInputs.forEach(i => { if(!i.value.trim()){ i.style.borderColor="#ff4655"; error=true; } });
+        playerInputs.forEach(i => { if(!i.value.trim()){ i.style.borderColor="#ff4655"; error=true; } });
+        if(error) { document.getElementById("pre-entry-error-msg").style.display = "block"; return; }
+
+        document.getElementById("pre-entry-validation-panel").style.display = "none";
+        const game = document.getElementById('game-select').value;
+        document.getElementById('master-config-area').style.display = 'none';
+
+        for (let i in activeCoaches) {
+            const input = document.getElementById(`coach-input-${i}`);
+            if (input) activeCoaches[i].name = input.value.trim();
+        }
+
+        if (game === 'valorant') {
+            valorantTeamsStorage = {};
+            const count = parseInt(document.getElementById('val-team-count').value) || 4;
+            
+            for(let i = 1; i <= count; i++) {
+                let tName = document.querySelector(`.pre-entry-team-name-input[data-team="${i}"]`)?.value.trim() || `チーム ${i}`;
+                let players = [];
+                for(let p = 1; p <= 5; p++) {
+                    players.push(document.querySelector(`.pre-entry-player-input[data-team="${i}"][data-player="${p}"]`)?.value.trim() || `選手 ${i}-${p}`);
+                }
+                
+                let coachName = (activeCoaches[i] && activeCoaches[i].name) ? activeCoaches[i].name : "";
+
+                let mid = Math.ceil(i / 2), slot = (i % 2 !== 0) ? 1 : 2;
+                let key = `upper-r1-m${mid}-t${slot}`;
+                valorantTeamsStorage[key] = { name: tName, players: players, coach: coachName, hasCoach: !!coachName, isRealTeam: true };
+            }
+            renderTournament();
+            return;
+        }
+
+        totalMatches = parseInt(document.getElementById('total-matches-select').value) || 5;
+        const mainContent = document.getElementById('main-content');
+        mainContent.innerHTML = `
+            <div id="game-play-area">
+                <div class="match-status-bar">
+                    <div class="match-title" id="match-round-title">🎯 第 1 試合目 / 全 ${totalMatches} 試合</div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button class="btn-lock-match" onclick="lockAndNextMatch()">🔒 結果を確定して次へ</button>
+                        <button class="btn-result-now" onclick="downloadResultImage()">📊 リザルト画像をダウンロード</button>
+                    </div>
+                </div>
+                <div class="main-layout" id="game-main-layout">
+                    <div class="leaderboard-panel">
+                        <div class="leaderboard-title">🏆 総合順位 <button class="btn-view-points" onclick="toggleLeaderboardPointsView()">ℹ️ 配点を確認</button></div>
+                        <div class="leaderboard-points-view-area" id="lb-points-view-area"><div class="pts-view-grid" id="lb-pts-view-grid"></div></div>
+                        <div id="leaderboard-list" class="leaderboard-list"></div>
+                    </div>
+                    <div id="teams-grid" class="grid"></div>
+                </div>
+                <div class="abort-section"><button class="btn-abort-game" onclick="resetTournamentToConfig()">🚫 設定画面に戻る</button></div>
+            </div>
+        `;
+        generatePointsViewList();
+
+        let count = parseInt(document.getElementById('team-count').value);
+        let isTeamMode = isMarioKart(game) && currentMKMode === 'team';
+        if (isTeamMode) count = game === 'mariokart8dx' ? 2 : parseInt(document.getElementById('mk-team-count').value);
+
+        teamsData = [];
+        for (let i = 0; i < count; i++) {
+            let members = [];
+            let tName = document.querySelector(`.pre-entry-team-name-input[data-team="${i+1}"]`)?.value.trim() || `チーム ${i+1}`;
+            if(isTeamMode) {
+                let mc;
+                if (game === 'mariokart8dx') {
+                    mc = 6;
+                } else {
+                    mc = count === 2 ? 12 : (count === 3 ? 8 : 6);
+                }
+                for(let m=0; m<mc; m++) members.push({ memberId: m, name: document.querySelector(`.pre-entry-player-input[data-team="${i+1}"][data-player="${m+1}"]`)?.value || `メンバー ${m+1}`, placement: 1 });
+            }
+            teamsData.push({ id: i + 1, name: tName, kills: 0, placement: 1, members: members, historyPoints: [], historyPlacements: [], historyKills: [], penaltyPoints: 0, penaltyReasons: [], isBanned: false });
+        }
+        renderCards();
+    }
+
+    function togglePenaltyUI(id) { const b = document.getElementById(`penalty-box-${id}`); if(b) b.style.display = b.style.display === 'flex' ? 'none' : 'flex'; }
+    
+    function applyPenalty(id) {
+        const team = teamsData.find(t => t.id === id); if(!team) return;
+        const type = document.querySelector(`input[name="p-action-${id}"]:checked`).value;
+        if (type === 'ban') { team.isBanned = document.getElementById(`ban-check-${id}`).checked; } 
+        else {
+            let pts = parseInt(document.getElementById(`deduct-pts-${id}`).value) || 0;
+            let reason = document.getElementById(`deduct-reason-${id}`).value.trim() || "規約違反";
+            if(pts > 0) { team.penaltyPoints += pts; team.penaltyReasons.push({ points: pts, reason: reason }); }
+        }
+        togglePenaltyUI(id); recalculateAll(); renderCards();
+    }
+
+    function renderCards() {
+        const game = document.getElementById('game-select').value;
+        const grid = document.getElementById('teams-grid'); if (!grid) return;
+        grid.innerHTML = '';
+        let isTeamMode = isMarioKart(game) && currentMKMode === 'team';
+
+        teamsData.forEach(team => {
+            let innerHtml = '';
+            if (isTeamMode) {
+                innerHtml += `<div class="member-rank-list">`;
+                team.members.forEach(m => {
+                    innerHtml += `
+                        <div class="member-rank-row">
+                            <span>${m.name}</span>
+                            <div class="calc-controls">
+                                <button class="control-btn" onclick="updateMemberPlacement(${team.id}, ${m.memberId}, -1)">-</button>
+                                <span class="count-display" id="team-${team.id}-member-${m.memberId}">${m.placement}位</span>
+                                <button class="control-btn" onclick="updateMemberPlacement(${team.id}, ${m.memberId}, 1)">+</button>
+                            </div>
+                        </div>`;
+                });
+                innerHtml += `</div>`;
+            } else {
+                let killRow = isMarioKart(game) ? '' : `
+                    <div class="calc-row"><span>キル数</span>
+                        <div class="calc-controls">
+                            <button class="control-btn" onclick="updateKills(${team.id}, -1)">-</button>
+                            <div class="count-display" id="kills-${team.id}">${team.kills}</div>
+                            <button class="control-btn" onclick="updateKills(${team.id}, 1)">+</button>
+                        </div>
+                    </div>`;
+                innerHtml += `${killRow}
+                    <div class="calc-row"><span>順位</span>
+                        <div class="calc-controls">
+                            <button class="control-btn" onclick="updatePlacement(${team.id}, -1)">-</button>
+                            <div class="count-display" id="placement-${team.id}">${team.placement}位</div>
+                            <button class="control-btn" onclick="updatePlacement(${team.id}, 1)">+</button>
+                        </div>
+                    </div>`;
+            }
+
+            let log = '';
+            if(team.penaltyReasons.length > 0) {
+                log += `<div class="penalty-history-log">`;
+                team.penaltyReasons.forEach(r => log += `<div>• -${r.points}pt (${r.reason})</div>`);
+                log += `</div>`;
+            }
+
+            grid.insertAdjacentHTML('beforeend', `
+                <div class="team-card ${team.isBanned?'banned-card':''}" id="team-card-${team.id}">
+                    <div class="ban-overlay-text">🚫 BANされました</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <div class="placement-badge" id="badge-${team.id}">0pt</div>
+                        <span style="font-weight:bold;">${team.name}</span>
+                    </div>
+                    ${innerHtml}${log}
+                    <div class="penalty-panel-trigger" onclick="togglePenaltyUI(${team.id})">🚨 ペナルティ設定</div>
+                    <div class="penalty-box-content" id="penalty-box-${team.id}">
+                        <label><input type="radio" name="p-action-${team.id}" value="ban" ${team.isBanned?'checked':''}> BAN</label>
+                        <label><input type="radio" name="p-action-${team.id}" value="deduct" ${!team.isBanned?'checked':''}> 減点</label>
+                        <div id="p-ban-sec-${team.id}"><label><input type="checkbox" id="ban-check-${team.id}" ${team.isBanned?'checked':''}> 即座に失格</label></div>
+                        <input type="number" id="deduct-pts-${team.id}" placeholder="減点pt" style="width:70px; margin:4px 0;">
+                        <input type="text" id="deduct-reason-${team.id}" placeholder="理由" style="background:#1a1a1e; color:white; padding:4px;">
+                        <button class="control-btn" style="background:#ff9800; font-size:12px; width:100%; margin-top:5px; border:none;" onclick="applyPenalty(${team.id})">適用</button>
+                    </div>
+                </div>
+            `);
+            calculateTeamScore(team);
+        });
+    }
+
+    function updateLeaderboard() {
+        const list = document.getElementById('leaderboard-list'); if(!list) return;
+        list.innerHTML = '';
+        const sorted = teamsData.map(t => {
+            let score = t.isBanned ? 0 : t.historyPoints.reduce((a,b)=>a+b, 0) - t.penaltyPoints;
+            return { name: t.name, score: score, isBanned: t.isBanned };
+        }).sort((a,b) => b.score - a.score);
+
+        sorted.forEach((t, idx) => {
+            let cl = idx===0?'rank-1':(idx===1?'rank-2':(idx===2?'rank-3':''));
+            list.insertAdjacentHTML('beforeend', `
+                <div class="leaderboard-item ${t.isBanned?'leaderboard-banned':cl}">
+                    <div class="leaderboard-rank">${t.isBanned?'失格':(idx+1)+'位'}</div>
+                    <div class="leaderboard-name">${t.name}</div>
+                    <div class="leaderboard-pts">${t.score} pt</div>
+                </div>`);
+        });
+    }
+
+    function updateKills(id, amt) { const t = teamsData.find(x => x.id === id); if(t && !t.isBanned) { t.kills = Math.max(0, t.kills + amt); document.getElementById(`kills-${id}`).innerText = t.kills; calculateTeamScore(t); } }
+    function updatePlacement(id, amt) { const t = teamsData.find(x => x.id === id); if(t && !t.isBanned) { t.placement = Math.max(1, t.placement + amt); document.getElementById(`placement-${id}`).innerText = t.placement+'位'; calculateTeamScore(t); } }
+    function updateMemberPlacement(tid, mid, amt) { const t = teamsData.find(x => x.id === tid); if(t && !t.isBanned) { const m = t.members.find(x => x.memberId === mid); if(m) { m.placement = Math.max(1, m.placement + amt); document.getElementById(`team-${tid}-member-${mid}`).innerText = m.placement+'位'; calculateTeamScore(t); } } }
+
+    function getPlacementPoint(game, rank) {
+        if (game === 'mariokart8dx' || game === 'mariokartworld') return customWorldPoints[rank - 1] || 0;
+        return customBRPoints[rank - 1] || 0;
+    }
+
+    function calculateTeamScore(team) {
+        if (team.isBanned) return;
+        const game = document.getElementById('game-select').value;
+        let pts = 0;
+        if (isMarioKart(game) && currentMKMode === 'team') team.members.forEach(m => pts += getPlacementPoint(game, m.placement));
+        else pts = getPlacementPoint(game, team.placement);
+        document.getElementById(`badge-${team.id}`).innerText = `${pts}pt`;
+        updateLeaderboard();
+    }
+
+    function recalculateAll() { teamsData.forEach(t => calculateTeamScore(t)); }
+
+    function toggleValorantAccordion(mKey, slot) {
+        document.getElementById(`${mKey}-t${slot}-accordion`).classList.toggle('open');
+    }
+
+    function saveValTeamState(mKey, slot) {
+        const key = `${mKey}-t${slot}`;
+        let players = [];
+        for(let p=1; p<=5; p++) {
+            const pEl = document.getElementById(`${key}-p${p}`);
+            players.push(pEl ? pEl.value : `選手${p}`);
+        }
+        const nameEl = document.getElementById(`${key}-name`);
+        const coachEl = document.getElementById(`${key}-coach`);
+        const coachRow = document.getElementById(`${key}-coach-row`);
+        
+        if(nameEl) {
+            let coachVal = coachEl ? coachEl.value : "";
+            let hasCoach = (coachRow && coachRow.style.display !== 'none' && coachVal !== "");
+            valorantTeamsStorage[key] = { 
+                name: nameEl.value, 
+                players: players, 
+                coach: coachVal,
+                hasCoach: hasCoach,
+                isRealTeam: true 
+            };
+        }
+    }
+
+    // ===== VALORANT トーナメント表（修正版 - 8チームの敗者転送完全対応） =====
+    function renderTournament() {
+        const size = parseInt(document.getElementById('val-team-count').value);
+        const useLower = document.getElementById('use-lower').checked;
+        const useGf = document.getElementById('use-gf').checked;
+        const mainContent = document.getElementById('main-content');
+        
+        let html = `<div class="tournament-wrapper">`;
+        html += `<div><div class="tournament-bracket-title">Upper Bracket (勝者側)</div><div class="tournament-container">`;
+        
+        // アッパーブラケット（サイズ別）
+        if (size === 32) {
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 1回戦</div>`;
+            for(let i=1; i<=16; i++) html += makeMatchupWidget('upper', 1, i, `チーム ${i*2-1}`, `チーム ${i*2}`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 2回戦</div>`;
+            for(let i=1; i<=8; i++) html += makeMatchupWidget('upper', 2, i, `U-R1-M${i*2-1} 勝者`, `U-R1-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 3回戦</div>`;
+            for(let i=1; i<=4; i++) html += makeMatchupWidget('upper', 3, i, `U-R2-M${i*2-1} 勝者`, `U-R2-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 準決勝</div>`;
+            for(let i=1; i<=2; i++) html += makeMatchupWidget('upper', 4, i, `U-R3-M${i*2-1} 勝者`, `U-R3-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー Final</div>`;
+            html += makeMatchupWidget('upper', 5, 1, `U-R4-M1 勝者`, `U-R4-M2 勝者`);
+            html += `</div>`;
+        }
+        else if (size === 16) {
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 1回戦</div>`;
+            for(let i=1; i<=8; i++) html += makeMatchupWidget('upper', 1, i, `チーム ${i*2-1}`, `チーム ${i*2}`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 2回戦</div>`;
+            for(let i=1; i<=4; i++) html += makeMatchupWidget('upper', 2, i, `U-R1-M${i*2-1} 勝者`, `U-R1-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 準決勝</div>`;
+            for(let i=1; i<=2; i++) html += makeMatchupWidget('upper', 3, i, `U-R2-M${i*2-1} 勝者`, `U-R2-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー Final</div>`;
+            html += makeMatchupWidget('upper', 4, 1, `U-R3-M1 勝者`, `U-R3-M2 勝者`);
+            html += `</div>`;
+        }
+        else if (size === 8) {
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 1回戦</div>`;
+            for(let i=1; i<=4; i++) html += makeMatchupWidget('upper', 1, i, `チーム ${i*2-1}`, `チーム ${i*2}`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 準決勝</div>`;
+            for(let i=1; i<=2; i++) html += makeMatchupWidget('upper', 2, i, `U-R1-M${i*2-1} 勝者`, `U-R1-M${i*2} 勝者`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー Final</div>`;
+            html += makeMatchupWidget('upper', 3, 1, `U-R2-M1 勝者`, `U-R2-M2 勝者`);
+            html += `</div>`;
+        }
+        else if (size === 4) {
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー 準決勝</div>`;
+            html += makeMatchupWidget('upper', 1, 1, `チーム 1`, `チーム 2`);
+            html += makeMatchupWidget('upper', 1, 2, `チーム 3`, `チーム 4`);
+            html += `</div>`;
+            html += `<div class="tournament-round"><div class="round-title-banner">アッパー Final</div>`;
+            html += makeMatchupWidget('upper', 2, 1, `U-R1-M1 勝者`, `U-R1-M2 勝者`);
+            html += `</div>`;
+        }
+        
+        html += `</div></div>`;
+
+        // ローワーブラケット
+        if (useLower) {
+            html += `<div><div class="tournament-bracket-title">Lower Bracket (敗者復活側)</div><div class="tournament-container">`;
+            
+            if (size === 32) {
+                // ローワー1回戦: 8試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 1回戦</div>`;
+                for(let i=1; i<=8; i++) html += makeMatchupWidget('lower', 1, i, `U-R1-M${i*2-1} 敗者`, `U-R1-M${i*2} 敗者`);
+                html += `</div>`;
+                // ローワー2回戦: 8試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 2回戦</div>`;
+                for(let i=1; i<=8; i++) html += makeMatchupWidget('lower', 2, i, `L-R1-M${i} 勝者`, `U-R2-M${i} 敗者`);
+                html += `</div>`;
+                // ローワー3回戦: 4試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 3回戦</div>`;
+                for(let i=1; i<=4; i++) html += makeMatchupWidget('lower', 3, i, `L-R2-M${i*2-1} 勝者`, `L-R2-M${i*2} 勝者`);
+                html += `</div>`;
+                // ローワー4回戦: 4試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 4回戦</div>`;
+                for(let i=1; i<=4; i++) html += makeMatchupWidget('lower', 4, i, `L-R3-M${i} 勝者`, `U-R3-M${i} 敗者`);
+                html += `</div>`;
+                // ローワー準々決勝: 2試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準々決勝</div>`;
+                for(let i=1; i<=2; i++) html += makeMatchupWidget('lower', 5, i, `L-R4-M${i*2-1} 勝者`, `L-R4-M${i*2} 勝者`);
+                html += `</div>`;
+                // ローワー準決勝: 2試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準決勝</div>`;
+                for(let i=1; i<=2; i++) html += makeMatchupWidget('lower', 6, i, `L-R5-M${i} 勝者`, `U-R4-M${i} 敗者`);
+                html += `</div>`;
+                // ローワーFinal: 1試合
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー Final</div>`;
+                html += makeMatchupWidget('lower', 7, 1, `L-R6-M1 勝者`, `L-R6-M2 勝者`);
+                html += `</div>`;
+            }
+            else if (size === 16) {
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 1回戦</div>`;
+                for(let i=1; i<=4; i++) html += makeMatchupWidget('lower', 1, i, `U-R1-M${i*2-1} 敗者`, `U-R1-M${i*2} 敗者`);
+                html += `</div>`;
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 2回戦</div>`;
+                for(let i=1; i<=4; i++) html += makeMatchupWidget('lower', 2, i, `L-R1-M${i} 勝者`, `U-R2-M${i} 敗者`);
+                html += `</div>`;
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準々決勝</div>`;
+                for(let i=1; i<=2; i++) html += makeMatchupWidget('lower', 3, i, `L-R2-M${i*2-1} 勝者`, `L-R2-M${i*2} 勝者`);
+                html += `</div>`;
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準決勝</div>`;
+                for(let i=1; i<=2; i++) html += makeMatchupWidget('lower', 4, i, `L-R3-M${i} 勝者`, `U-R3-M${i} 敗者`);
+                html += `</div>`;
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー Final</div>`;
+                html += makeMatchupWidget('lower', 5, 1, `L-R4-M1 勝者`, `L-R4-M2 勝者`);
+                html += `</div>`;
+            }
+            else if (size === 8) {
+                // ローワー1回戦: 2試合（U-R1の敗者同士）
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 1回戦</div>`;
+                for(let i=1; i<=2; i++) html += makeMatchupWidget('lower', 1, i, `U-R1-M${i*2-1} 敗者`, `U-R1-M${i*2} 敗者`);
+                html += `</div>`;
+                // ローワー準々決勝: 1試合（L-R1の勝者同士）
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準々決勝</div>`;
+                html += makeMatchupWidget('lower', 2, 1, `L-R1-M1 勝者`, `L-R1-M2 勝者`);
+                html += `</div>`;
+                // ローワー準決勝: 1試合（L-R2勝者 vs U-R2敗者）
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 準決勝</div>`;
+                html += makeMatchupWidget('lower', 3, 1, `L-R2-M1 勝者`, `U-R2-M1 敗者`);
+                html += `</div>`;
+                // ローワーFinal: 1試合（L-R3勝者 vs U-R3敗者）
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー Final</div>`;
+                html += makeMatchupWidget('lower', 4, 1, `L-R3-M1 勝者`, `U-R3-M1 敗者`);
+                html += `</div>`;
+            }
+            else if (size === 4) {
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー 1回戦</div>`;
+                html += makeMatchupWidget('lower', 1, 1, `U-R1-M1 敗者`, `U-R1-M2 敗者`);
+                html += `</div>`;
+                html += `<div class="tournament-round"><div class="round-title-banner">ローワー Final</div>`;
+                html += makeMatchupWidget('lower', 2, 1, `L-R1-M1 勝者`, `U-R2-M1 敗者`);
+                html += `</div>`;
+            }
+            
+            html += `</div></div>`;
+        }
+        
+        // Grand Final
+        if (useLower && useGf) {
+            html += `<div><div class="tournament-bracket-title">Grand Final (決勝戦)</div><div class="tournament-container" style="justify-content:center;"><div class="matchup" style="max-width:400px; min-width:320px;">`;
+            html += `<div class="matchup-title">Grand Final</div>`;
+            html += makeTeamWidget('gf-r1-m1', 1, "Upper Final 勝者");
+            html += `<div style="text-align:center;font-weight:bold;color:#ff4655;margin:5px 0;">VS</div>`;
+            html += makeTeamWidget('gf-r1-m1', 2, "Lower Final 勝者");
+            html += `<textarea class="val-match-memo-area" placeholder="📝 決勝戦メモ" rows="1"></textarea></div></div></div>`;
+        }
+        
+        html += `<div class="abort-section"><button class="btn-abort-game" onclick="resetTournamentToConfig()">🚫 トーナメントを終了して設定に戻る</button></div></div>`;
+        mainContent.innerHTML = html;
+
+        Object.keys(valorantTeamsStorage).forEach(k => {
+            const nameEl = document.getElementById(`${k}-name`);
+            if(nameEl && valorantTeamsStorage[k]) {
+                nameEl.value = valorantTeamsStorage[k].name;
+                for(let p=1; p<=5; p++){
+                    const pEl = document.getElementById(`${k}-p${p}`);
+                    if(pEl) pEl.value = valorantTeamsStorage[k].players[p-1] || `選手 ${p}`;
+                }
+                
+                const coachRow = document.getElementById(`${k}-coach-row`);
+                const coachEl = document.getElementById(`${k}-coach`);
+                if(coachEl && valorantTeamsStorage[k].hasCoach && valorantTeamsStorage[k].coach) {
+                    coachEl.value = valorantTeamsStorage[k].coach;
+                    if(coachRow) coachRow.style.display = 'flex'; 
+                } else if(coachRow) {
+                    coachRow.style.display = 'none'; 
+                }
+            }
+        });
+    }
+
+    function makeTeamWidget(mKey, slot, defName) {
+        const key = `${mKey}-t${slot}`;
+        
+        let coachHtml = `
+            <div class="val-player-row" id="${key}-coach-row" style="display: none;">
+                <span style="color:#ff9800;">CO</span>
+                <input type="text" class="val-player-input" id="${key}-coach" value="" readonly>
+            </div>
+        `;
+        
+        return `
+            <div class="tournament-team" id="${key}-box">
+                <div class="tournament-team-header">
+                    <input type="text" id="${key}-name" value="${defName}" readonly>
+                    <div style="display:flex; gap:5px;">
+                        <button class="btn-win-action" id="${key}-winbtn" onclick="handleMatchResult('${mKey.split('-')[0]}', parseInt('${mKey.split('-')[1]?.replace('r','')||0}'), parseInt('${mKey.split('-')[2]?.replace('m','')||0}'), ${slot})">勝利確定</button>
+                        <span class="toggle-indicator" onclick="toggleValorantAccordion('${mKey}', ${slot})">▼</span>
+                    </div>
+                </div>
+                <div class="tournament-player-accordion" id="${key}-accordion">
+                    <div class="val-player-row"><span>P1</span><input type="text" class="val-player-input" id="${key}-p1" value="選手1" readonly></div>
+                    <div class="val-player-row"><span>P2</span><input type="text" class="val-player-input" id="${key}-p2" value="選手2" readonly></div>
+                    <div class="val-player-row"><span>P3</span><input type="text" class="val-player-input" id="${key}-p3" value="選手3" readonly></div>
+                    <div class="val-player-row"><span>P4</span><input type="text" class="val-player-input" id="${key}-p4" value="選手4" readonly></div>
+                    <div class="val-player-row"><span>P5</span><input type="text" class="val-player-input" id="${key}-p5" value="選手5" readonly></div>
+                    ${coachHtml}
+                </div>
+            </div>`;
+    }
+
+    function makeMatchupWidget(bracket, round, id, t1, t2) {
+        const mKey = `${bracket}-r${round}-m${id}`;
+        return `<div class="matchup"><div class="matchup-title">${bracket.toUpperCase()} R${round} - Match ${id}</div>
+            ${makeTeamWidget(mKey, 1, t1)}
+            ${makeTeamWidget(mKey, 2, t2)}
+            <textarea class="val-match-memo-area" placeholder="📝 試合メモ (BANマップ/スコアなど)" rows="1"></textarea></div>`;
+    }
+
+    function cloneValTeam(src, dest) {
+        if(!valorantTeamsStorage[src]) {
+            const srcName = document.getElementById(`${src}-name`)?.value || "不明なチーム";
+            let fallbackPlayers = [];
+            for(let p=1; p<=5; p++) fallbackPlayers.push(document.getElementById(`${src}-p${p}`)?.value || `選手${p}`);
+            let fallbackCoach = document.getElementById(`${src}-coach`)?.value || "";
+            let coachRow = document.getElementById(`${src}-coach-row`);
+            let hasCoach = !!(coachRow && coachRow.style.display !== 'none' && fallbackCoach);
+            valorantTeamsStorage[src] = { name: srcName, players: fallbackPlayers, coach: fallbackCoach, hasCoach: hasCoach, isRealTeam: true };
+        }
+        
+        valorantTeamsStorage[dest] = JSON.parse(JSON.stringify(valorantTeamsStorage[src]));
+        valorantTeamsStorage[dest].isRealTeam = true;
+        
+        const nameEl = document.getElementById(`${dest}-name`);
+        if(nameEl) nameEl.value = valorantTeamsStorage[dest].name;
+        for(let p=1; p<=5; p++) {
+            const pEl = document.getElementById(`${dest}-p${p}`);
+            if(pEl) pEl.value = valorantTeamsStorage[dest].players[p-1] || "";
+        }
+        
+        const coachRow = document.getElementById(`${dest}-coach-row`);
+        const coachEl = document.getElementById(`${dest}-coach`);
+        if(coachEl) {
+            coachEl.value = valorantTeamsStorage[dest].coach || "";
+            if (coachRow) {
+                coachRow.style.display = valorantTeamsStorage[dest].hasCoach ? 'flex' : 'none';
+            }
+        }
+    }
+
+    // ===== 勝敗処理（8チームのローワー転送完全対応 - 敗者が正しく反映されるように修正） =====
+    function handleMatchResult(bracket, round, id, winnerSlot) {
+        const size = parseInt(document.getElementById('val-team-count').value);
+        const useLower = document.getElementById('use-lower').checked;
+        const currentKey = `${bracket}-r${round}-m${id}`;
+        const loserSlot = winnerSlot === 1 ? 2 : 1;
+
+        // 現在のチーム情報を保存
+        saveValTeamState(currentKey, 1); 
+        saveValTeamState(currentKey, 2);
+
+        // 勝者/敗者のハイライト
+        document.getElementById(`${currentKey}-t${winnerSlot}-box`).className = "tournament-team team-winner-highlight";
+        document.getElementById(`${currentKey}-t${winnerSlot}-winbtn`).innerText = "👑 勝者";
+        document.getElementById(`${currentKey}-t${loserSlot}-box`).className = "tournament-team team-loser-highlight";
+        document.getElementById(`${currentKey}-t${loserSlot}-winbtn`).innerText = "❌ 敗者";
+
+        // Grand Finalの場合
+        if(bracket === 'gf') { 
+            openPodiumForValorant(`${currentKey}-t${winnerSlot}`);
+            return; 
+        }
+
+        // 勝者転送（アッパー/ローワー共通）
+        let nextRound = round + 1;
+        let nextId = Math.ceil(id / 2);
+        let nextSlot = (id % 2 !== 0) ? 1 : 2;
+        
+        let maxUpperRound = size === 32 ? 5 : (size === 16 ? 4 : (size === 8 ? 3 : 2));
+        
+        if (bracket === 'upper') {
+            // 勝者転送
+            if (round < maxUpperRound) {
+                cloneValTeam(`${currentKey}-t${winnerSlot}`, `upper-r${nextRound}-m${nextId}-t${nextSlot}`);
+            } else {
+                if (useLower) {
+                    cloneValTeam(`${currentKey}-t${winnerSlot}`, `gf-r1-m1-t1`);
+                } else {
+                    openPodiumForValorant(`${currentKey}-t${winnerSlot}`);
+                }
+            }
+            
+            // 敗者転送（ローワーブラケット）- 8チーム対応（修正版）
+            if (useLower) {
+                let lowerRound, lowerId, lowerSlot = 2;
+                
+                if (size === 32) {
+                    if (round === 1) { lowerRound = 1; lowerId = Math.ceil(id / 2); lowerSlot = (id % 2 !== 0) ? 2 : 1; }
+                    else if (round === 2) { lowerRound = 2; lowerId = id; }
+                    else if (round === 3) { lowerRound = 4; lowerId = id; }
+                    else if (round === 4) { lowerRound = 6; lowerId = id; }
+                    else { return; }
+                } else if (size === 16) {
+                    if (round === 1) { lowerRound = 1; lowerId = Math.ceil(id / 2); lowerSlot = (id % 2 !== 0) ? 2 : 1; }
+                    else if (round === 2) { lowerRound = 2; lowerId = id; }
+                    else if (round === 3) { lowerRound = 4; lowerId = id; }
+                    else { return; }
+                } else if (size === 8) {
+                    // 8チームの場合の敗者転送（修正版）
+                    if (round === 1) { 
+                        // U-R1（1回戦）の敗者 → L-R1（ローワー1回戦）
+                        // U-R1-M1の敗者 → L-R1-M1-t2
+                        // U-R1-M2の敗者 → L-R1-M1-t1
+                        // U-R1-M3の敗者 → L-R1-M2-t2
+                        // U-R1-M4の敗者 → L-R1-M2-t1
+                        lowerRound = 1; 
+                        // idが1,2の場合はL-R1-M1、idが3,4の場合はL-R1-M2
+                        lowerId = Math.ceil(id / 2);
+                        // 奇数ID（1,3）の敗者はスロット2、偶数ID（2,4）の敗者はスロット1
+                        lowerSlot = (id % 2 !== 0) ? 2 : 1;
+                    }
+                    else if (round === 2) { 
+                        // U-R2（準決勝）の敗者 → L-R3（ローワー準決勝）
+                        lowerRound = 3; 
+                        lowerId = id;
+                        lowerSlot = 2;
+                    }
+                    else if (round === 3) { 
+                        // U-R3（Final）の敗者 → L-R4（ローワーFinal）
+                        lowerRound = 4; 
+                        lowerId = id;
+                        lowerSlot = 2;
+                    }
+                    else { return; }
+                } else if (size === 4) {
+                    // U-R1（1回戦）の2試合の敗者はどちらもローワー1回戦の同じ1試合(L-R1-M1)に集約される
+                    if (round === 1) { lowerRound = 1; lowerId = 1; lowerSlot = (id % 2 !== 0) ? 1 : 2; }
+                    else if (round === 2) { lowerRound = 2; lowerId = id; lowerSlot = 2; }
+                    else { return; }
+                }
+                
+                // 敗者を転送
+                let destKey = `lower-r${lowerRound}-m${lowerId}-t${lowerSlot}`;
+                cloneValTeam(`${currentKey}-t${loserSlot}`, destKey);
+            }
+        }
+        else if (bracket === 'lower') {
+            // ラウンドごとの試合数（サイズ別）。試合数が変わらない回＝アッパー敗者と合流するだけの回（direct）、
+            // 試合数が半分になる回＝ローワー内の勝者同士を集約する回（reduce）。
+            let lowerRoundCounts;
+            if (size === 32) lowerRoundCounts = [8, 8, 4, 4, 2, 2, 1];
+            else if (size === 16) lowerRoundCounts = [4, 4, 2, 2, 1];
+            else if (size === 8) lowerRoundCounts = [2, 1, 1, 1];
+            else lowerRoundCounts = [1, 1]; // size === 4
+
+            let maxLowerRound = lowerRoundCounts.length;
+            
+            if (round < maxLowerRound) {
+                let nextLowerRound = round + 1;
+                let curCount = lowerRoundCounts[round - 1];
+                let nextCount = lowerRoundCounts[nextLowerRound - 1];
+                let nextLowerId, nextLowerSlot;
+
+                if (nextCount === curCount) {
+                    // direct: 試合数が変わらない＝アッパー敗者が既にt2に入っている枠のt1に勝者を送る
+                    nextLowerId = id;
+                    nextLowerSlot = 1;
+                } else {
+                    // reduce: 2試合の勝者を1試合に集約
+                    nextLowerId = Math.ceil(id / 2);
+                    nextLowerSlot = (id % 2 !== 0) ? 1 : 2;
+                }
+                cloneValTeam(`${currentKey}-t${winnerSlot}`, `lower-r${nextLowerRound}-m${nextLowerId}-t${nextLowerSlot}`);
+            } else {
+                cloneValTeam(`${currentKey}-t${winnerSlot}`, `gf-r1-m1-t2`);
+            }
+        }
+    }
+
+    // ===== 表彰台関連（全ゲーム共通） =====
+    function openMasterPodium(winnerTeam) {
+        const game = document.getElementById('game-select').value;
+        const titleInput = document.getElementById('main-tournament-title')?.value.trim() || "TOURNAMENT";
+        
+        document.getElementById('podium-header-event').innerText = titleInput.toUpperCase();
+        document.getElementById('podium-winner-team-name').innerText = winnerTeam.name;
+        
+        const memberListContainer = document.getElementById('podium-winner-members');
+        memberListContainer.innerHTML = '';
+        
+        if (winnerTeam.members && winnerTeam.members.length > 0) {
+            winnerTeam.members.forEach((m, idx) => {
+                memberListContainer.insertAdjacentHTML('beforeend', `
+                    <div class="podium-member-row">
+                        <span class="podium-member-badge">MEMBER 0${idx + 1}</span>
+                        <span class="podium-member-name">${m.name}</span>
+                    </div>
+                `);
+            });
+        } else {
+            memberListContainer.insertAdjacentHTML('beforeend', `
+                <div class="podium-member-row">
+                    <span class="podium-member-badge">🏆</span>
+                    <span class="podium-member-name">${winnerTeam.name}</span>
+                </div>
+            `);
+        }
+
+        // フォートナイト/Apex用の追加統計情報
+        const extraStats = document.getElementById('podium-extra-stats');
+        const resultDlBtn = document.getElementById('btn-podium-result-download');
+        if (resultDlBtn) resultDlBtn.style.display = '';
+        if (game === 'fortnite' || game === 'apex') {
+            extraStats.style.display = 'grid';
+            
+            // 最多キルチーム
+            let mostKillsTeam = teamsData.reduce((max, t) => {
+                let totalKills = t.historyKills.reduce((a,b) => a + b, 0);
+                if (t.isBanned) return max;
+                if (!max) return { ...t, totalKills: totalKills };
+                return totalKills > max.totalKills ? { ...t, totalKills: totalKills } : max;
+            }, null);
+            
+            // 安定感（標準偏差が最小のチーム）
+            let bestStabilityTeam = teamsData.reduce((best, t) => {
+                if (t.isBanned || t.historyPlacements.length === 0) return best;
+                let avg = t.historyPlacements.reduce((a,b) => a + b, 0) / t.historyPlacements.length;
+                let variance = t.historyPlacements.reduce((a,b) => a + Math.pow(b - avg, 2), 0) / t.historyPlacements.length;
+                let stability = Math.sqrt(variance);
+                if (!best) return { ...t, stability: stability };
+                return stability < best.stability ? { ...t, stability: stability } : best;
+            }, null);
+            
+            document.getElementById('podium-most-kills').innerText = mostKillsTeam ? `${mostKillsTeam.name} (${mostKillsTeam.totalKills} Kills)` : '-';
+            document.getElementById('podium-best-stability').innerText = bestStabilityTeam ? `${bestStabilityTeam.name}` : '-';
+        } else {
+            extraStats.style.display = 'none';
+        }
+
+        document.getElementById('master-podium-modal').style.display = 'flex';
+    }
+
+    function openPodiumForValorant(winnerKey) {
+        const teamName = document.getElementById(`${winnerKey}-name`)?.value || "CHAMPIONS";
+        const titleInput = document.getElementById('main-tournament-title')?.value.trim() || "VALORANT TOURNAMENT";
+        
+        document.getElementById('podium-header-event').innerText = titleInput.toUpperCase();
+        document.getElementById('podium-winner-team-name').innerText = teamName;
+
+        const resultDlBtn = document.getElementById('btn-podium-result-download');
+        if (resultDlBtn) resultDlBtn.style.display = 'none';
+        
+        const memberListContainer = document.getElementById('podium-winner-members');
+        memberListContainer.innerHTML = '';
+        
+        for(let p=1; p<=5; p++) {
+            const playerVal = document.getElementById(`${winnerKey}-p${p}`)?.value || `選手 ${p}`;
+            memberListContainer.insertAdjacentHTML('beforeend', `
+                <div class="podium-member-row">
+                    <span class="podium-member-badge">MEMBER 0${p}</span>
+                    <span class="podium-member-name">${playerVal}</span>
+                </div>
+            `);
+        }
+
+        const coachEl = document.getElementById(`${winnerKey}-coach`);
+        const coachRow = document.getElementById(`${winnerKey}-coach-row`);
+        if(coachEl && coachRow && coachRow.style.display !== 'none' && coachEl.value.trim() !== "") {
+            memberListContainer.insertAdjacentHTML('beforeend', `
+                <div class="podium-member-row" style="border-top: 1px dashed #ff9800; padding-top: 6px;">
+                    <span class="podium-member-badge" style="color:#ff9800; border-color:#ff9800;">COACH</span>
+                    <span class="podium-member-name" style="color:#ff9800;">${coachEl.value}</span>
+                </div>
+            `);
+        }
+
+        document.getElementById('podium-extra-stats').style.display = 'none';
+        document.getElementById('master-podium-modal').style.display = 'flex';
+    }
+
+    function closeMasterPodium() {
+        document.getElementById('master-podium-modal').style.display = 'none';
+    }
+
+    function capturePodiumCanvas() {
+        const target = document.getElementById('podium-capture-area');
+        const teamName = document.getElementById('podium-winner-team-name').innerText;
+        
+        const btnGroup = target.querySelector('.podium-btn-group');
+        btnGroup.style.visibility = 'hidden';
+
+        const canvas = document.createElement('canvas');
+        canvas.width = target.offsetWidth * 2; 
+        canvas.height = target.offsetHeight * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+
+        ctx.fillStyle = '#111115';
+        ctx.fillRect(0, 0, target.offsetWidth, target.offsetHeight);
+        
+        ctx.strokeStyle = '#ff4655';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(5, 5, target.offsetWidth - 10, target.offsetHeight - 10);
+
+        ctx.fillStyle = '#ff4655';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        const eventTitle = document.getElementById('podium-header-event').innerText;
+        ctx.fillText(eventTitle, target.offsetWidth / 2, 45);
+
+        ctx.font = '36px sans-serif';
+        ctx.fillText('👑', target.offsetWidth / 2, 95);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'black 24px sans-serif';
+        ctx.fillText('VICTORY & CHAMPION', target.offsetWidth / 2, 135);
+
+        ctx.fillStyle = '#ff4655';
+        const boxWidth = 260;
+        const boxX = (target.offsetWidth - boxWidth) / 2;
+        ctx.fillRect(boxX, 160, boxWidth, 45);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(teamName, target.offsetWidth / 2, 188);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(40, 230, target.offsetWidth - 80, 165);
+
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 13px sans-serif';
+        const rows = document.querySelectorAll('.podium-member-row');
+        rows.forEach((row, i) => {
+            const badge = row.querySelector('.podium-member-badge').innerText;
+            const name = row.querySelector('.podium-member-name').innerText;
+            
+            if(badge === "COACH") {
+                ctx.fillStyle = '#ff9800';
+                ctx.fillText(badge, 60, 260 + (i * 26));
+                ctx.fillText(name, 160, 260 + (i * 26));
+            } else {
+                ctx.fillStyle = '#ff4655';
+                ctx.fillText(badge, 60, 260 + (i * 26));
+                ctx.fillStyle = '#eeeeee';
+                ctx.fillText(name, 160, 260 + (i * 26));
+            }
+        });
+
+        btnGroup.style.visibility = 'visible';
+
+        const link = document.createElement('a');
+        link.download = `CHAMPIONS_${teamName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    // ===== リザルト画像ダウンロード（リザルトカスタマイザー設定を反映） =====
+    function downloadResultImage() {
+        let sortedData = [];
+        if (teamsData.length > 0) {
+            sortedData = teamsData.map(t => {
+                let score = t.isBanned ? 0 : t.historyPoints.reduce((a,b)=>a+b, 0) - t.penaltyPoints;
+                let wins = t.historyPoints.filter(p => p > 0).length;
+                return { name: t.name, score: score, wins: wins, isBanned: t.isBanned };
+            }).sort((a, b) => b.score - a.score);
+        } else {
+            for (let i = 0; i < displayTeamCount; i++) {
+                sortedData.push({ name: `チーム ${i + 1}`, score: (displayTeamCount - i) * 10, wins: Math.max(0, 3 - i), isBanned: false });
+            }
+        }
+
+        const fs = parseInt(document.getElementById('font-size')?.value) || 28;
+        const rowGap = parseInt(document.getElementById('row-gap')?.value) || 15;
+        const padLeft = parseInt(document.getElementById('padding-left')?.value) || 0;
+        const padTop = parseInt(document.getElementById('padding-top')?.value) || 0;
+        const showRank = document.getElementById('show-rank')?.checked;
+        const count = Math.min(displayTeamCount, sortedData.length);
+
+        const dlCanvas = document.createElement('canvas');
+        dlCanvas.width = 1920;
+        dlCanvas.height = 1080;
+        const ctx = dlCanvas.getContext('2d');
+
+        drawResultImageOnCanvas(ctx, sortedData, count, resultColumns, fs, rowGap, padLeft, padTop, showRank, () => {
+            try {
+                dlCanvas.toBlob((blob) => {
+                    if (!blob) {
+                        try {
+                            const link = document.createElement('a');
+                            link.download = `Tournament_Result.png`;
+                            link.href = dlCanvas.toDataURL('image/png');
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+                        } catch (e) {
+                            alert('画像の保存に失敗しました。テキスト版をご利用ください。');
+                        }
+                        return;
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = `Tournament_Result.png`;
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(url), 100);
+                }, 'image/png');
+            } catch (e) {
+                alert('画像の保存に失敗しました。テキスト版をご利用ください。');
+                console.error(e);
+            }
+        });
+    }
+
+    function getSortedStandings() {
+        return teamsData.map(t => {
+            let score = t.isBanned ? 0 : t.historyPoints.reduce((a,b)=>a+b, 0) - t.penaltyPoints;
+            let totalKills = t.historyKills.reduce((a,b)=>a+b, 0);
+            let wins = t.historyPoints.filter(p => p > 0).length;
+            
+            let avgPlacement = t.historyPlacements.reduce((a,b)=>a+b,0) / (t.historyPlacements.length || 1);
+            let variance = t.historyPlacements.reduce((a,b)=> a + Math.pow(b - avgPlacement, 2), 0) / (t.historyPlacements.length || 1);
+            let stability = Math.sqrt(variance) || 0;
+
+            return { ...t, score: score, totalKills: totalKills, wins: wins, stability: stability };
+        }).sort((a,b) => b.score - a.score);
+    }
+
+    function lockAndNextMatch() {
+        const game = document.getElementById('game-select').value;
+        teamsData.forEach(t => {
+            if(t.isBanned) { t.historyPoints.push(0); t.historyPlacements.push(99); t.historyKills.push(0); return; }
+            let pPts = 0;
+            if(isMarioKart(game) && currentMKMode === 'team') t.members.forEach(m => pPts += getPlacementPoint(game, m.placement));
+            else pPts = getPlacementPoint(game, t.placement);
+            
+            let kPts = t.kills * (parseInt(document.getElementById('kill-point-rate').value)||0);
+            t.historyPoints.push(pPts + kPts);
+            t.historyPlacements.push(t.placement);
+            t.historyKills.push(t.kills);
+            t.kills = 0; t.placement = 1;
+        });
+
+        if (currentMatch >= totalMatches) {
+            alert("🏁 大会終了！総合結果が確定しました。表彰台を表示します。");
+            const sorted = getSortedStandings();
+            if (sorted.length > 0 && sorted[0]) {
+                openMasterPodium(sorted[0]);
+            }
+            return;
+        }
+        currentMatch++; document.getElementById('match-round-title').innerText = `🎯 第 ${currentMatch} 試合目 / 全 ${totalMatches} 試合`;
+        renderCards();
+    }
+
+    function resetTournamentToConfig() { 
+        if(confirm("データをクリアして設定画面に戻りますか？")) { 
+            document.getElementById('master-config-area').style.display = 'flex'; 
+            document.getElementById("pre-entry-validation-panel").style.display = "block";
+            onGameChange(); 
+        } 
+    }
+
+    // ==========================================
+    // リザルトカスタマイザー関数（完全版）
+    // ==========================================
+
+    function toggleGroupMode() {
+        isGroupMode = document.getElementById('group-positions').checked;
+        buildPositionControls();
+        updatePreview();
+    }
+
+    function toggleRankVisibility() {
+        const showRank = document.getElementById('show-rank').checked;
+        document.querySelectorAll('.rank-inputs').forEach(el => {
+            el.classList.toggle('hidden', !showRank);
+        });
+        updatePreview();
+    }
+
+    function updateColor(type, value) {
+        colorSettings[type] = value;
+        updatePreview();
+    }
+
+    function buildPositionControls() {
+        const container = document.getElementById('col-positions-container');
+        container.innerHTML = '';
+        
+        const defaults = [
+            { rx: 80, ry: 200, tx: 200, ty: 200, px: 450, py: 200, wx: 620, wy: 200 },
+            { rx: 580, ry: 200, tx: 700, ty: 200, px: 950, py: 200, wx: 1120, wy: 200 },
+            { rx: 1080, ry: 200, tx: 1200, ty: 200, px: 1450, py: 200, wx: 1620, wy: 200 }
+        ];
+
+        const showRank = document.getElementById('show-rank').checked;
+
+        let colorHtml = `<div class="col-pos-group" style="border-color:#4dadff;">`;
+        colorHtml += `<span class="col-label" style="color:#ff9800;">🎨 文字色設定（全列共通）</span>`;
+        colorHtml += `<div class="color-input-group"><span style="color:#ff6b6b;">順位</span><input type="color" id="color-rank" value="${colorSettings.rank}" onchange="updateColor('rank', this.value)"></div>`;
+        colorHtml += `<div class="color-input-group"><span style="color:#ffd700;">チーム</span><input type="color" id="color-team" value="${colorSettings.team}" onchange="updateColor('team', this.value)"></div>`;
+        colorHtml += `<div class="color-input-group"><span style="color:#00e676;">P</span><input type="color" id="color-points" value="${colorSettings.points}" onchange="updateColor('points', this.value)"></div>`;
+        colorHtml += `<div class="color-input-group"><span style="color:#4dadff;">勝</span><input type="color" id="color-wins" value="${colorSettings.wins}" onchange="updateColor('wins', this.value)"></div>`;
+        colorHtml += `</div>`;
+        container.insertAdjacentHTML('beforeend', colorHtml);
+
+        for (let c = 1; c <= 3; c++) {
+            const d = defaults[c - 1];
+            const isVisible = c <= resultColumns;
+            
+            let html = `<div class="col-pos-group" id="col-pos-${c}" style="${isVisible ? '' : 'display:none;'}">`;
+            html += `<span class="col-label">${c}列目</span>`;
+            
+            if (isGroupMode) {
+                html += `
+                    <div class="pos-input-group">
+                        <span>X</span>
+                        <input type="number" id="col-x-${c}" value="${d.gx !== undefined ? d.gx : 0}" onchange="updatePreview()" style="width:60px;">
+                    </div>
+                    <div class="pos-input-group">
+                        <span>Y</span>
+                        <input type="number" id="col-y-${c}" value="${d.ry}" onchange="updateColY(${c})" style="width:60px;">
+                    </div>
+                `;
+            } else {
+                html += `<div class="rank-inputs ${showRank ? '' : 'hidden'}">`;
+                html += `<span style="color:#ff6b6b;font-size:11px;">順位</span>`;
+                html += `<div class="pos-input-group"><span>X</span><input type="number" id="pos-rank-x-${c}" value="${d.rx}" onchange="updatePreview()"></div>`;
+                html += `<div class="pos-input-group"><span>Y</span><input type="number" id="pos-rank-y-${c}" value="${d.ry}" onchange="updatePreview()"></div>`;
+                html += `</div>`;
+                html += `<span style="color:#ffd700;font-size:11px;">チーム</span>`;
+                html += `<div class="pos-input-group"><span>X</span><input type="number" id="pos-team-x-${c}" value="${d.tx}" onchange="updatePreview()"></div>`;
+                html += `<div class="pos-input-group"><span>Y</span><input type="number" id="pos-team-y-${c}" value="${d.ty}" onchange="updatePreview()"></div>`;
+                html += `<span style="color:#00e676;font-size:11px;">P</span>`;
+                html += `<div class="pos-input-group"><span>X</span><input type="number" id="pos-pts-x-${c}" value="${d.px}" onchange="updatePreview()"></div>`;
+                html += `<div class="pos-input-group"><span>Y</span><input type="number" id="pos-pts-y-${c}" value="${d.py}" onchange="updatePreview()"></div>`;
+                html += `<span style="color:#4dadff;font-size:11px;">勝</span>`;
+                html += `<div class="pos-input-group"><span>X</span><input type="number" id="pos-wins-x-${c}" value="${d.wx}" onchange="updatePreview()"></div>`;
+                html += `<div class="pos-input-group"><span>Y</span><input type="number" id="pos-wins-y-${c}" value="${d.wy}" onchange="updatePreview()"></div>`;
+            }
+            
+            html += `</div>`;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+    }
+
+    function updateColY(col) {
+        const y = parseInt(document.getElementById(`col-y-${col}`).value) || 200;
+        for (let key of ['rank', 'team', 'points', 'wins']) {
+            const el = document.getElementById(`pos-${key}-y-${col}`);
+            if (el) el.value = y;
+        }
+        updatePreview();
+    }
+
+    function setDisplayTeamCount(count) {
+        displayTeamCount = count;
+        document.querySelectorAll('.team-display-select button').forEach(b => {
+            b.classList.toggle('active', parseInt(b.dataset.count) === count);
+        });
+        updatePreview();
+    }
+
+    function setResultColumns(cols) {
+        resultColumns = cols;
+        document.querySelectorAll('.column-select button').forEach(b => {
+            b.classList.toggle('active', parseInt(b.dataset.cols) === cols);
+        });
+        buildPositionControls();
+        updatePreview();
+    }
+
+    function getColPosition(colNum) {
+        if (isGroupMode) {
+            const y = parseInt(document.getElementById(`col-y-${colNum}`)?.value) || 200;
+            const xOffset = parseInt(document.getElementById(`col-x-${colNum}`)?.value) || 0;
+            const baseX = (colNum - 1) * 500 + xOffset;
+            return {
+                rank: { x: 80 + baseX, y: y },
+                team: { x: 200 + baseX, y: y },
+                points: { x: 450 + baseX, y: y },
+                wins: { x: 620 + baseX, y: y }
+            };
+        } else {
+            return {
+                rank: {
+                    x: parseInt(document.getElementById(`pos-rank-x-${colNum}`)?.value) || (80 + (colNum - 1) * 500),
+                    y: parseInt(document.getElementById(`pos-rank-y-${colNum}`)?.value) || 200
+                },
+                team: {
+                    x: parseInt(document.getElementById(`pos-team-x-${colNum}`)?.value) || (200 + (colNum - 1) * 500),
+                    y: parseInt(document.getElementById(`pos-team-y-${colNum}`)?.value) || 200
+                },
+                points: {
+                    x: parseInt(document.getElementById(`pos-pts-x-${colNum}`)?.value) || (450 + (colNum - 1) * 500),
+                    y: parseInt(document.getElementById(`pos-pts-y-${colNum}`)?.value) || 200
+                },
+                wins: {
+                    x: parseInt(document.getElementById(`pos-wins-x-${colNum}`)?.value) || (620 + (colNum - 1) * 500),
+                    y: parseInt(document.getElementById(`pos-wins-y-${colNum}`)?.value) || 200
+                }
+            };
+        }
+    }
+
+    function resetPositionsToDefault() {
+        const defaults = [
+            { rx: 80, ry: 200, tx: 200, ty: 200, px: 450, py: 200, wx: 620, wy: 200 },
+            { rx: 580, ry: 200, tx: 700, ty: 200, px: 950, py: 200, wx: 1120, wy: 200 },
+            { rx: 1080, ry: 200, tx: 1200, ty: 200, px: 1450, py: 200, wx: 1620, wy: 200 }
+        ];
+        for (let i = 1; i <= 3; i++) {
+            const d = defaults[i - 1];
+            if (document.getElementById(`col-y-${i}`)) {
+                document.getElementById(`col-y-${i}`).value = d.ry;
+            }
+            const idMap = {
+                'pos-rank-x': d.rx, 'pos-rank-y': d.ry,
+                'pos-team-x': d.tx, 'pos-team-y': d.ty,
+                'pos-pts-x': d.px, 'pos-pts-y': d.py,
+                'pos-wins-x': d.wx, 'pos-wins-y': d.wy
+            };
+            Object.keys(idMap).forEach(key => {
+                const el = document.getElementById(`${key}-${i}`);
+                if (el) el.value = idMap[key];
+            });
+        }
+        colorSettings = { rank: '#ff6b6b', team: '#ffd700', points: '#00e676', wins: '#4dadff' };
+        const colorIds = ['rank', 'team', 'points', 'wins'];
+        colorIds.forEach(id => {
+            const el = document.getElementById(`color-${id}`);
+            if (el) el.value = colorSettings[id];
+        });
+        document.getElementById('font-size').value = 28;
+        document.getElementById('row-gap').value = 15;
+        document.getElementById('padding-left').value = 0;
+        document.getElementById('padding-top').value = 0;
+        document.getElementById('group-positions').checked = true;
+        isGroupMode = true;
+        buildPositionControls();
+        updatePreview();
+    }
+
+    function handleResultBgUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            resultBgImage = evt.target.result;
+            updatePreview();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function drawResultImageOnCanvas(ctx2, data, count2, cols2, fs2, rowGap2, padLeft2, padTop2, showRank2, callback) {
+        const renderData = () => {
+            const perCol = Math.ceil(count2 / cols2);
+            const colWidth = 500;
+            const startX = 100 + padLeft2;
+            const rowHeight = fs2 + rowGap2;
+            const maxNameWidth = 180;
+
+            const rankColor = colorSettings.rank || '#ff6b6b';
+            const teamColor = colorSettings.team || '#ffd700';
+            const pointsColor = colorSettings.points || '#00e676';
+            const winsColor = colorSettings.wins || '#4dadff';
+
+            for (let c = 0; c < cols2; c++) {
+                const colNum = c + 1;
+                const pos = getColPosition(colNum);
+                const colX = startX + c * colWidth;
+                const rankX = pos.rank.x;
+                const rankY = pos.rank.y;
+                const teamX = pos.team.x;
+                const ptsX = pos.points.x;
+                const winsX = pos.wins.x;
+
+                for (let idx = 0; idx < perCol && (c * perCol + idx) < count2; idx++) {
+                    const dataIdx = c * perCol + idx;
+                    const team = data[dataIdx];
+                    const row = idx;
+                    const currentY = rankY + padTop2 + (row + 1) * rowHeight;
+
+                    if (showRank2) {
+                        ctx2.fillStyle = rankColor;
+                        ctx2.font = 'bold ' + fs2 + 'px "Helvetica Neue", Arial, sans-serif';
+                        ctx2.textAlign = 'center';
+                        ctx2.fillText((dataIdx + 1) + '位', rankX + padLeft2, currentY);
+                    }
+
+                    let name = team.name;
+                    let fontSize = fs2;
+                    ctx2.font = fontSize + 'px "Helvetica Neue", Arial, sans-serif';
+                    let metrics = ctx2.measureText(name);
+                    while (metrics.width > maxNameWidth && fontSize > 10) {
+                        fontSize -= 1;
+                        ctx2.font = fontSize + 'px "Helvetica Neue", Arial, sans-serif';
+                        metrics = ctx2.measureText(name);
+                    }
+                    ctx2.fillStyle = teamColor;
+                    ctx2.textAlign = 'center';
+                    ctx2.fillText(name, teamX + padLeft2, currentY);
+
+                    ctx2.textAlign = 'center';
+                    ctx2.fillStyle = pointsColor;
+                    ctx2.font = 'bold ' + fs2 + 'px "Helvetica Neue", Arial, sans-serif';
+                    ctx2.fillText(team.score + ' pt', ptsX + padLeft2, currentY);
+
+                    ctx2.fillStyle = winsColor;
+                    ctx2.fillText(team.wins + '勝', winsX + padLeft2, currentY);
+                }
+            }
+
+            ctx2.fillStyle = 'rgba(255,255,255,0.2)';
+            ctx2.font = '16px "Helvetica Neue", Arial, sans-serif';
+            ctx2.textAlign = 'right';
+            const date = new Date();
+            ctx2.fillText('Generated: ' + date.toLocaleString(), 1880, 1050);
+
+            if (callback) callback();
+        };
+
+        if (resultBgImage) {
+            const img = new Image();
+            img.src = resultBgImage;
+            img.onload = () => {
+                ctx2.drawImage(img, 0, 0, 1920, 1080);
+                renderData();
+            };
+            img.onerror = () => {
+                const grad = ctx2.createLinearGradient(0, 0, 0, 1080);
+                grad.addColorStop(0, '#0a0a1a');
+                grad.addColorStop(0.3, '#1a1a3a');
+                grad.addColorStop(0.7, '#0a1a2a');
+                grad.addColorStop(1, '#050510');
+                ctx2.fillStyle = grad;
+                ctx2.fillRect(0, 0, 1920, 1080);
+                ctx2.fillStyle = 'rgba(255,70,85,0.15)';
+                ctx2.fillRect(0, 0, 1920, 1080);
+                renderData();
+            };
+        } else {
+            const grad = ctx2.createLinearGradient(0, 0, 0, 1080);
+            grad.addColorStop(0, '#0a0a1a');
+            grad.addColorStop(0.3, '#1a1a3a');
+            grad.addColorStop(0.7, '#0a1a2a');
+            grad.addColorStop(1, '#050510');
+            ctx2.fillStyle = grad;
+            ctx2.fillRect(0, 0, 1920, 1080);
+            ctx2.fillStyle = 'rgba(255,70,85,0.15)';
+            ctx2.fillRect(0, 0, 1920, 1080);
+            renderData();
+        }
+    }
+
+    function updatePreview() {
+        const canvas = document.getElementById('result-preview-canvas');
+        if (!canvas) return;
+        
+        canvas.width = 1920;
+        canvas.height = 1080;
+        const ctx = canvas.getContext('2d');
+
+        let sampleData = [];
+        for (let i = 0; i < displayTeamCount; i++) {
+            sampleData.push({ name: `チーム ${i + 1}`, score: (displayTeamCount - i) * 10, wins: Math.max(0, 3 - i), isBanned: false });
+        }
+
+        const fs = parseInt(document.getElementById('font-size')?.value) || 28;
+        const rowGap = parseInt(document.getElementById('row-gap')?.value) || 15;
+        const padLeft = parseInt(document.getElementById('padding-left')?.value) || 0;
+        const padTop = parseInt(document.getElementById('padding-top')?.value) || 0;
+        const showRank = document.getElementById('show-rank')?.checked;
+
+        drawResultImageOnCanvas(ctx, sampleData, displayTeamCount, resultColumns, fs, rowGap, padLeft, padTop, showRank);
+    }
+
+    function generateTextResultString(sortedData) {
+        const title = document.getElementById('main-tournament-title')?.value || "大会結果リザルト";
+        let text = `🏆 【${title}】 総合リザルト 🏆\n`;
+        text += `----------------------------------------\n`;
+        sortedData.forEach((t, idx) => {
+            const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "🔹";
+            const scoreText = t.isBanned ? "BAN (対象外)" : `${t.score} pt`;
+            text += `${medal} 第${idx + 1}位: ${t.name} | 得点: ${scoreText} | ${t.wins}勝\n`;
+        });
+        text += `----------------------------------------\n`;
+        text += `Generated by Tournament Manager Pro (${new Date().toLocaleString()})\n`;
+
+        const box = document.getElementById('text-result-output-box');
+        const panel = document.getElementById('text-result-backup-panel');
+        if(box && panel) {
+            box.value = text;
+            panel.style.display = 'block';
+        }
+    }
+
+    function copyTextResultToClipboard() {
+        const box = document.getElementById('text-result-output-box');
+        if(!box || !box.value) return;
+        box.select();
+        document.execCommand('copy');
+        alert("テキストリザルトをクリップボードにコピーしました！");
+    }
+
+    function downloadTextResultFile() {
+        const box = document.getElementById('text-result-output-box');
+        if(!box || !box.value) return;
+        
+        const blob = new Blob([box.value], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = `Tournament_Result.txt`;
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 100);
+    }
+</script>
+
+</body>
+</html>
